@@ -1,0 +1,116 @@
+import { Link, useNavigate } from 'react-router-dom';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { BookOpen, Target, Flame, Award, PlayCircle, Sparkles, ArrowRight, Terminal, Database, FileSpreadsheet, ClipboardCheck, CalendarClock } from 'lucide-react';
+import { StatCard, chartTooltip } from '../../components/ui.jsx';
+import { CourseThumb } from '../../components/student/CourseCard.jsx';
+import { useStudent } from '../../context/StudentStore.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { studentCourses } from '../../data/studentData.js';
+import { certificates } from '../../data/mock.js';
+
+const dayName = (iso) => new Date(iso + 'T00:00').toLocaleDateString('en', { weekday: 'short' });
+
+export default function StudentDashboard() {
+  const { user } = useAuth();
+  const st = useStudent();
+  const navigate = useNavigate();
+  const enrolled = studentCourses.filter((c) => st.isEnrolled(c.id));
+  const inProgress = enrolled.filter((c) => st.progressOf(c) < 100);
+  const avg = enrolled.length ? Math.round(enrolled.reduce((s, c) => s + st.progressOf(c), 0) / enrolled.length) : 0;
+  const recommended = studentCourses.filter((c) => !st.isEnrolled(c.id)).slice(0, 3);
+  const upcoming = st.assignments.filter((a) => a.status === 'pending').sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3);
+  const resume = inProgress[0];
+  const activity = st.weekDays.map((d) => ({ day: dayName(d.date), minutes: st.minutesByDay[d.date] || (d.active ? 45 + (d.date.charCodeAt(9) % 5) * 15 : 0) }));
+
+  return (
+    <>
+      <div className="st-hero-card">
+        <div className="row between wrap" style={{ position: 'relative', zIndex: 1, gap: 20 }}>
+          <div>
+            <p style={{ opacity: .8 }}>Welcome back,</p>
+            <h2 style={{ fontSize: 28, margin: '4px 0 8px' }}>{user.name.split(' ')[0]} 👋</h2>
+            <p style={{ opacity: .85 }}>You're on a {st.streak}-day streak. {resume ? `Pick up where you left off in ${resume.title}.` : 'Explore a new course today.'}</p>
+          </div>
+          <div className="row wrap">
+            {resume && <button className="btn" style={{ background: '#fff', color: '#4c1d95', border: 'none' }} onClick={() => navigate(`/student/lessons/${st.nextLessonOf(resume).id}`)}><PlayCircle size={16} /> Resume learning</button>}
+            <button className="btn" style={{ background: 'rgba(255,255,255,.15)', color: '#fff', border: '1px solid rgba(255,255,255,.3)' }} onClick={() => navigate('/student/ai-tutor')}><Sparkles size={16} /> Ask AI Tutor</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid g-4 mt">
+        <StatCard label="Enrolled Courses" value={enrolled.length} icon={BookOpen} hint={`${inProgress.length} in progress`} />
+        <StatCard label="Overall Progress" value={`${avg}%`} icon={Target} progress={avg} />
+        <StatCard label="Learning Streak" value={`${st.streak} days`} icon={Flame} hint={`${st.todayMinutes} min today`} />
+        <StatCard label="Certificates" value={certificates.length} icon={Award} hint="View & download" />
+      </div>
+
+      <div className="st-section-title"><h3>Continue Learning</h3><Link to="/student/courses" className="muted small">View all →</Link></div>
+      <div className="st-courses">
+        {inProgress.slice(0, 3).map((c) => (
+          <div key={c.id} className="st-course">
+            <CourseThumb course={c} height={120} onClick={() => navigate(`/student/courses/${c.id}`)} />
+            <div className="st-course-body">
+              <h3>{c.title}</h3>
+              <div className="muted small">Next: {st.nextLessonOf(c).title}</div>
+              <div className="row between small muted"><span>Progress</span><b style={{ color: 'var(--text)' }}>{st.progressOf(c)}%</b></div>
+              <div className="progress"><span style={{ width: `${st.progressOf(c)}%` }} /></div>
+              <button className="btn" onClick={() => navigate(`/student/lessons/${st.nextLessonOf(c).id}`)}>Continue Learning</button>
+            </div>
+          </div>
+        ))}
+        {!inProgress.length && <div className="card empty">No courses in progress. <Link to="/student/courses" style={{ color: 'var(--primary)' }}>Explore courses</Link></div>}
+      </div>
+
+      <div className="grid g-main mt">
+        <div className="card">
+          <div className="card-head"><h3>This Week's Activity</h3><span className="muted small">minutes / day</span></div>
+          <ResponsiveContainer width="100%" height={220}>
+            <AreaChart data={activity}>
+              <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#a855f7" stopOpacity={0.55} /><stop offset="100%" stopColor="#a855f7" stopOpacity={0} /></linearGradient></defs>
+              <XAxis dataKey="day" stroke="#a69dcc" fontSize={12} tickLine={false} axisLine={false} />
+              <YAxis stroke="#a69dcc" fontSize={12} tickLine={false} axisLine={false} width={30} />
+              <Tooltip {...chartTooltip} />
+              <Area type="monotone" dataKey="minutes" stroke="#a855f7" strokeWidth={2.5} fill="url(#sg)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="card">
+          <div className="card-head"><h3>Upcoming Assignments</h3><Link to="/student/assignments" className="muted small">All →</Link></div>
+          <div className="list">
+            {upcoming.map((a) => (
+              <div key={a.id} className="list-item" style={{ cursor: 'pointer' }} onClick={() => navigate('/student/assignments')}>
+                <CalendarClock size={18} color="var(--primary)" />
+                <div style={{ flex: 1 }}><b className="small">{a.title}</b><div className="muted small">{studentCourses.find((c) => c.id === a.courseId)?.title} · Due {a.due}</div></div>
+              </div>
+            ))}
+            {!upcoming.length && <p className="muted small">No pending assignments 🎉</p>}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid g-2 mt">
+        <div className="card">
+          <div className="card-head"><h3>Practice Zone</h3></div>
+          <div className="grid g-2">
+            {[[Terminal, 'Python Lab', '/student/python-lab'], [Database, 'SQL Lab', '/student/sql-lab'], [FileSpreadsheet, 'Data Analyzer', '/student/data-analyzer'], [ClipboardCheck, 'Quiz Center', '/student/quizzes']].map(([I, t, to]) => (
+              <Link key={t} to={to} className="list-item"><I size={18} color="var(--primary)" /><b className="small" style={{ flex: 1 }}>{t}</b><ArrowRight size={15} className="muted" /></Link>
+            ))}
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-head"><h3>Recommended for You</h3></div>
+          <div className="list">
+            {recommended.map((c) => (
+              <div key={c.id} className="list-item" style={{ cursor: 'pointer' }} onClick={() => navigate(`/student/courses/${c.id}`)}>
+                <span style={{ fontSize: 22 }}>{c.icon}</span>
+                <div style={{ flex: 1 }}><b className="small">{c.title}</b><div className="muted small">{c.level} · {c.hours} hours</div></div>
+                <ArrowRight size={15} className="muted" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
