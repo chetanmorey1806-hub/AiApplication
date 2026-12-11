@@ -8,7 +8,7 @@ const details = { 6: { exp: '5 years', skills: 'Power BI, SQL, Excel' }, 7: { ex
 
 export default function TrainerApproval() {
   const [list, setList] = useState(users.filter((u) => u.role === 'trainer'));
-  const set = (id, status) => setList((l) => l.map((u) => (u.id === id ? { ...u, status } : u))); // TODO: PATCH /api/admin/trainers/:id
+  const set = (id, status) => setList((l) => l.map((u) => (u.id === id ? { ...u, status } : u)));
 
   return (
     <>

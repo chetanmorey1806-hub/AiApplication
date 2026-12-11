@@ -71,6 +71,14 @@ export default function AITutor() {
           <button className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')}>English</button>
           <button className={lang === 'mr' ? 'active' : ''} onClick={() => setLang('mr')}>मराठी</button>
         </div>
+        <div className="tutor-mobile-bar">
+          {chats.length > 1 && (
+            <select className="input" aria-label="Chat history" value={active.id} onChange={(e) => setActiveId(Number(e.target.value))}>
+              {chats.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+            </select>
+          )}
+          <button className="btn primary" onClick={startNew}><Plus size={16} /> New chat</button>
+        </div>
       </PageHead>
 
       <div className="list-item small mb-4" style={{ borderColor: 'var(--warning)', alignItems: 'flex-start' }} role="note">

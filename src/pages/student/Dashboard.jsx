@@ -7,6 +7,10 @@ import { useStudent } from '../../context/StudentStore.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { studentCourses } from '../../data/studentData.js';
 import { certificates } from '../../data/mock.js';
+import { aiTopics } from '../../modules/ai-learning/topics.js';
+import { analyticsTopics } from '../../modules/data-analytics/topics.js';
+import { exercises } from '../../modules/data-analytics/exercises.js';
+import { Brain, BarChart3, Dumbbell } from 'lucide-react';
 
 const dayName = (iso) => new Date(iso + 'T00:00').toLocaleDateString('en', { weekday: 'short' });
 
@@ -20,6 +24,12 @@ export default function StudentDashboard() {
   const recommended = studentCourses.filter((c) => !st.isEnrolled(c.id)).slice(0, 3);
   const upcoming = st.assignments.filter((a) => a.status === 'pending').sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3);
   const resume = inProgress[0];
+  const doneSet = new Set(st.topicsDone || []);
+  const tracks = [
+    { label: 'AI Learning', icon: Brain, to: '/student/ai-learning', done: aiTopics.filter((t) => doneSet.has(t.id)).length, total: aiTopics.length },
+    { label: 'Data Analytics', icon: BarChart3, to: '/student/data-analytics', done: analyticsTopics.filter((t) => doneSet.has(t.id)).length, total: analyticsTopics.length },
+    { label: 'Practical Exercises', icon: Dumbbell, to: '/student/exercises', done: (st.exercisesDone || []).length, total: exercises.length },
+  ];
   const activity = st.weekDays.map((d) => ({ day: dayName(d.date), minutes: st.minutesByDay[d.date] || (d.active ? 45 + (d.date.charCodeAt(9) % 5) * 15 : 0) }));
 
   return (
@@ -43,6 +53,19 @@ export default function StudentDashboard() {
         <StatCard label="Overall Progress" value={`${avg}%`} icon={Target} progress={avg} />
         <StatCard label="Learning Streak" value={`${st.streak} days`} icon={Flame} hint={`${st.todayMinutes} min today`} />
         <StatCard label="Certificates" value={certificates.length} icon={Award} hint="View & download" />
+      </div>
+
+      <div className="grid g-3 mt">
+        {tracks.map((t) => {
+          const pct = t.total ? Math.round((t.done / t.total) * 100) : 0;
+          return (
+            <Link key={t.label} to={t.to} className="card hover-lift" style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
+              <div className="row between"><span className="row" style={{ gap: 8 }}><t.icon size={18} /> <b>{t.label}</b></span><span className="muted small">{t.done}/{t.total}</span></div>
+              <div className="progress" style={{ marginTop: 10 }}><span style={{ width: `${pct}%` }} /></div>
+              <div className="muted small" style={{ marginTop: 6 }}>{pct}% complete · Continue →</div>
+            </Link>
+          );
+        })}
       </div>
 
       <div className="st-section-title"><h3>Continue Learning</h3><Link to="/student/courses" className="muted small">View all →</Link></div>

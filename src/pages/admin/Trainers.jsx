@@ -24,7 +24,7 @@ export default function Trainers() {
   const rows = trainers.filter((t) => (tab === 'All' || t.status === tab) && (t.name + t.email + (t.expertise || []).join(' ')).toLowerCase().includes(q.toLowerCase()));
 
   const decide = (t, status) => {
-    // TODO: POST /api/admin/trainers/:id/approve|reject – backend emails the trainer
+    // Status is stored locally (demo mode).
     update('users', t.id, { status, rejectReason: status === 'Rejected' ? reason : undefined });
     setToast(status === 'Active' ? `${t.name} approved` : status === 'Rejected' ? `${t.name} rejected` : 'Status updated');
     setOpen(null); setReason('');

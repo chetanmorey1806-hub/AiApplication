@@ -31,7 +31,7 @@ export default function Assignments() {
 
   const submit = (e) => {
     e.preventDefault();
-    // TODO: upload file to storage, then POST assignment_submissions
+    // Saved locally (LocalStorage); swap for a service call when a backend exists.
     st.submitAssignment(open.id, answer, file?.name);
     setOpen(null); setAnswer(''); setFile(null);
     setToast('Assignment submitted to your trainer');
