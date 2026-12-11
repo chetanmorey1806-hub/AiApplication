@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { initials } from '../utils/format.js';
+import useTableCards from '../hooks/useTableCards.js';
 
 const menus = {
   student: [
@@ -80,6 +81,7 @@ export default function Layout() {
   const admin = user.role === 'admin';
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false); // phone/tablet drawer
+  useTableCards();
   // Close the drawer after navigating, and lock page scroll while it is open.
   useEffect(() => { setMenuOpen(false); window.scrollTo(0, 0); }, [pathname]);
   useEffect(() => {
