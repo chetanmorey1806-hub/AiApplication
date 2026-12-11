@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PageHead, StatusBadge } from '../../components/ui.jsx';
+import { PageHead, StatusBadge } from '../../components/common/ui.jsx';
 
 const seed = [
   { id: 'DMAI-2026-EX-00421', student: 'Aarav Patil', course: 'Advanced Excel', issued: '2026-10-02', status: 'Active' },

@@ -3,7 +3,7 @@ import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend, Cell,
 } from 'recharts';
 import { Download } from 'lucide-react';
-import { PageHead, Kpi, Progress, chartTooltipLight } from '../../components/ui.jsx';
+import { PageHead, Kpi, Progress, chartTooltipLight } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
 import { weeklyEngagement } from '../../data/trainerMock.js';
 

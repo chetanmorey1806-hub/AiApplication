@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Download, GraduationCap, Mail, UserCheck, UserX, Crown } from 'lucide-react';
-import { Modal, Progress, StatusBadge, Toast } from '../../components/ui.jsx';
-import { AStat, DataTable, Filter, Person, Search, exportCsv, money } from '../../components/admin.jsx';
+import { Modal, Progress, StatusBadge, Toast } from '../../components/common/ui.jsx';
+import { AStat, DataTable, Filter, Person, Search, exportCsv, money } from '../../components/common/DataKit.jsx';
 import { useAdmin } from '../../context/AdminStore.jsx';
 
 export default function Students() {

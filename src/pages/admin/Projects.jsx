@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FolderKanban, CheckCircle2, Hourglass, Plus, Download } from 'lucide-react';
-import { LevelBadge, StatusBadge, Toast } from '../../components/ui.jsx';
-import { AStat, DataTable, Filter, FormModal, Search, exportCsv } from '../../components/admin.jsx';
+import { LevelBadge, StatusBadge, Toast } from '../../components/common/ui.jsx';
+import { AStat, DataTable, Filter, FormModal, Search, exportCsv } from '../../components/common/DataKit.jsx';
 import { useAdmin } from '../../context/AdminStore.jsx';
 
 export default function Projects() {

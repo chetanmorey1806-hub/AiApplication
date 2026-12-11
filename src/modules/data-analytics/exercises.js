@@ -1,0 +1,88 @@
+// Hands-on exercises across all tracks. Each has a task, a hint and a worked solution.
+export const exercises = [
+  // Excel
+  { id: 'ex-excel-1', track: 'Excel', title: 'Total sales per region', difficulty: 'Easy', dataset: 'sales', lab: '/student/excel-practice',
+    task: 'Using the retail sales dataset, calculate total sales for each region (West, East, North, South).',
+    hint: 'SUMIFS takes the sum range first, then the criteria range and the criteria.',
+    solution: '=SUMIFS($H$2:$H$16, $C$2:$C$16, "West")\n// copy for East, North, South', lang: 'excel' },
+  { id: 'ex-excel-2', track: 'Excel', title: 'Flag high-value orders', difficulty: 'Easy', dataset: 'sales', lab: '/student/excel-practice',
+    task: 'Add a column that shows "High" when sales are at least ₹25,000, otherwise "Normal".',
+    hint: 'Use IF with a comparison.',
+    solution: '=IF(H2>=25000, "High", "Normal")', lang: 'excel' },
+  { id: 'ex-excel-3', track: 'Excel', title: 'Look up product price', difficulty: 'Medium', dataset: 'sales', lab: '/student/excel-practice',
+    task: 'On a second sheet list product names. Use a lookup to fetch each product\'s price from the sales sheet.',
+    hint: 'XLOOKUP(lookup_value, lookup_array, return_array, if_not_found).',
+    solution: '=XLOOKUP(A2, Sales!E:E, Sales!G:G, "Not found")', lang: 'excel' },
+  { id: 'ex-excel-4', track: 'Excel', title: 'Pivot: category × region', difficulty: 'Medium', dataset: 'sales', lab: '/student/data-analyzer?dataset=sales',
+    task: 'Build a pivot table with Category in rows, Region in columns and Sum of Sales as values. Which category sells most in the West?',
+    hint: 'Insert → PivotTable, then drag the fields. Answer: Electronics (₹1,10,000).',
+    solution: 'Rows: category\nColumns: region\nValues: Sum of sales\n→ West / Electronics = 1,10,000 (highest)', lang: 'text' },
+
+  // SQL
+  { id: 'ex-sql-1', track: 'SQL', title: 'Customers from Pune', difficulty: 'Easy', lab: '/student/sql-practice',
+    task: 'List the name and segment of all customers whose city is Pune, sorted by name.',
+    hint: 'SELECT … FROM customers WHERE … ORDER BY …',
+    solution: "SELECT name, segment\nFROM customers\nWHERE city = 'Pune'\nORDER BY name;", lang: 'sql' },
+  { id: 'ex-sql-2', track: 'SQL', title: 'Revenue by category', difficulty: 'Medium', lab: '/student/sql-practice',
+    task: 'Show total revenue (quantity × price) for each product category, highest first.',
+    hint: 'Join orders to products, then GROUP BY category.',
+    solution: 'SELECT p.category, SUM(o.quantity * p.price) AS revenue\nFROM orders o\nJOIN products p ON p.product_id = o.product_id\nGROUP BY p.category\nORDER BY revenue DESC;', lang: 'sql' },
+  { id: 'ex-sql-3', track: 'SQL', title: 'Customers with no orders', difficulty: 'Medium', lab: '/student/sql-practice',
+    task: 'Find customers who have never placed an order.',
+    hint: 'LEFT JOIN and look for NULL on the right side.',
+    solution: 'SELECT c.name\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.customer_id\nWHERE o.order_id IS NULL;', lang: 'sql' },
+  { id: 'ex-sql-4', track: 'SQL', title: 'Above-average salaries', difficulty: 'Hard', lab: '/student/sql-practice',
+    task: 'List employees who earn more than the average salary of their own department.',
+    hint: 'Use a correlated subquery that compares to AVG(salary) for the same department.',
+    solution: 'SELECT e.name, e.department, e.salary\nFROM employees e\nWHERE e.salary > (\n  SELECT AVG(salary) FROM employees x WHERE x.department = e.department\n);', lang: 'sql' },
+
+  // Python
+  { id: 'ex-py-1', track: 'Python', title: 'Grade calculator', difficulty: 'Easy', lab: '/student/python-practice',
+    task: 'Write a function grade(marks) that returns A (≥90), B (≥75), C (≥50) or F.',
+    hint: 'Use if / elif / else from the highest band down.',
+    solution: 'def grade(marks):\n    if marks >= 90:\n        return "A"\n    elif marks >= 75:\n        return "B"\n    elif marks >= 50:\n        return "C"\n    return "F"\n\nprint(grade(82))  # B', lang: 'python' },
+  { id: 'ex-py-2', track: 'Python', title: 'Word frequency', difficulty: 'Medium', lab: '/student/python-practice',
+    task: 'Count how often each word appears in a sentence (case-insensitive) and print the top 3.',
+    hint: 'collections.Counter has a most_common() method.',
+    solution: 'from collections import Counter\ntext = "data is the new oil and data drives AI"\ncounts = Counter(text.lower().split())\nprint(counts.most_common(3))', lang: 'python' },
+  { id: 'ex-py-3', track: 'Python', title: 'Pandas group-by', difficulty: 'Medium', dataset: 'sales', lab: '/student/python-practice',
+    task: 'Load the sales data into a DataFrame and print total sales by region.',
+    hint: 'df.groupby("region")["sales"].sum()',
+    solution: 'import pandas as pd\ndf = pd.read_csv("retail_sales.csv")\nprint(df.groupby("region")["sales"].sum().sort_values(ascending=False))', lang: 'python' },
+
+  // Statistics
+  { id: 'ex-stat-1', track: 'Statistics', title: 'Mean, median, mode', difficulty: 'Easy', dataset: 'students',
+    task: 'For maths marks 78, 88, 55, 72, 42, 90, 68, 75 find the mean, median and mode.',
+    hint: 'Sort the values first for the median; with no repeats there is no mode.',
+    solution: 'Sorted: 42 55 68 72 75 78 88 90\nMean = 568 / 8 = 71\nMedian = (72 + 75) / 2 = 73.5\nMode = none (all values unique)', lang: 'text' },
+  { id: 'ex-stat-2', track: 'Statistics', title: 'Study hours vs marks', difficulty: 'Medium', dataset: 'students', lab: '/student/data-analyzer?dataset=students',
+    task: 'In the Data Analyzer, chart study_hours against maths. Describe the relationship.',
+    hint: 'Choose a line or bar chart with study_hours on the X axis.',
+    solution: 'Students who study more hours score higher in maths – a strong positive relationship (correlation ≈ 0.99). This is correlation; it does not by itself prove causation.', lang: 'text' },
+  { id: 'ex-stat-3', track: 'Statistics', title: 'Spot the outlier', difficulty: 'Medium',
+    task: 'Daily orders: 42, 45, 39, 47, 44, 41, 120. Use the IQR rule to decide if 120 is an outlier.',
+    hint: 'Q1 and Q3 of the sorted list, then Q3 + 1.5 × IQR.',
+    solution: 'Sorted: 39 41 42 44 45 47 120\nQ1 = 41, Q3 = 47, IQR = 6\nUpper fence = 47 + 9 = 56 → 120 is an outlier', lang: 'text' },
+
+  // Power BI
+  { id: 'ex-pbi-1', track: 'Power BI', title: 'Write core measures', difficulty: 'Easy', lab: '/student/power-bi',
+    task: 'Write DAX measures for Total Sales, Total Orders and Average Order Value.',
+    hint: 'Use SUM, COUNTROWS and DIVIDE.',
+    solution: 'Total Sales = SUM ( Sales[sales] )\nTotal Orders = COUNTROWS ( Sales )\nAOV = DIVIDE ( [Total Sales], [Total Orders] )', lang: 'dax' },
+  { id: 'ex-pbi-2', track: 'Power BI', title: 'Region filter measure', difficulty: 'Medium', lab: '/student/power-bi',
+    task: 'Create a measure that always shows West sales, regardless of slicers on region.',
+    hint: 'CALCULATE replaces the filter on the column you specify.',
+    solution: 'West Sales = CALCULATE ( [Total Sales], Sales[region] = "West" )', lang: 'dax' },
+
+  // AI
+  { id: 'ex-ai-1', track: 'AI', title: 'Rewrite a vague prompt', difficulty: 'Easy', lab: '/student/ai-tutor',
+    task: 'Improve the prompt "explain sales" so it specifies role, audience, task and format.',
+    hint: 'Role → Audience → Task → Format.',
+    solution: 'Role: You are a data analyst.\nAudience: A store manager.\nTask: Explain the Q1 sales table below – best region, weakest category, one risk.\nFormat: 3 bullets + 1 recommendation, max 80 words.', lang: 'text' },
+  { id: 'ex-ai-2', track: 'AI', title: 'Classify ML problems', difficulty: 'Easy',
+    task: 'Classify each as regression, classification or clustering: (a) predict house price, (b) detect spam, (c) group customers by behaviour.',
+    hint: 'Number → regression, category → classification, no labels → clustering.',
+    solution: '(a) Regression\n(b) Classification\n(c) Clustering (unsupervised)', lang: 'text' },
+];
+
+export const tracks = ['All', ...new Set(exercises.map((e) => e.track))];

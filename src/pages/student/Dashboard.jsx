@@ -1,8 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { BookOpen, Target, Flame, Award, PlayCircle, Sparkles, ArrowRight, Terminal, Database, FileSpreadsheet, ClipboardCheck, CalendarClock } from 'lucide-react';
-import { StatCard, chartTooltip } from '../../components/ui.jsx';
-import { CourseThumb } from '../../components/student/CourseCard.jsx';
+import { StatCard, chartTooltip } from '../../components/common/ui.jsx';
+import { CourseThumb } from '../../modules/courses/CourseCard.jsx';
 import { useStudent } from '../../context/StudentStore.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { studentCourses } from '../../data/studentData.js';

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { FileText, PencilRuler, Plus, Trash2, Video, Eye, EyeOff, PlayCircle } from 'lucide-react';
-import { Toast } from '../../components/ui.jsx';
-import { AStat, DataTable, FormModal, Filter, Search, Switch } from '../../components/admin.jsx';
+import { Toast } from '../../components/common/ui.jsx';
+import { AStat, DataTable, FormModal, Filter, Search, Switch } from '../../components/common/DataKit.jsx';
 import { useAdmin } from '../../context/AdminStore.jsx';
 
 const TYPE = {

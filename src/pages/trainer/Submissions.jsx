@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Paperclip } from 'lucide-react';
-import { PageHead, StatusBadge, Modal, Toast } from '../../components/ui.jsx';
+import { PageHead, StatusBadge, Modal, Toast } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
 import { initials } from '../../utils/format.js';
 
@@ -23,7 +23,6 @@ export default function Submissions() {
   };
   const save = (e) => {
     e.preventDefault();
-    // TODO: POST /api/trainer/submissions/:id/review
     update('submissions', review.id, { status: 'Reviewed', score: Number(review.score), feedback: review.feedback });
     setReview(null);
     setToast('Feedback sent to student');

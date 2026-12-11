@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CalendarDays, Clock, Pencil, Plus, Trash2, Users } from 'lucide-react';
-import { PageHead, Modal, StatusBadge, Segments, Toast } from '../../components/ui.jsx';
+import { PageHead, Modal, StatusBadge, Segments, Toast } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
 import { sessions } from '../../data/trainerMock.js';
 import { initials } from '../../utils/format.js';

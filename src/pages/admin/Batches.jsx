@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PageHead, Modal } from '../../components/ui.jsx';
+import { PageHead, Modal } from '../../components/common/ui.jsx';
 import { batches as seed, users } from '../../data/mock.js';
 
 export default function Batches() {

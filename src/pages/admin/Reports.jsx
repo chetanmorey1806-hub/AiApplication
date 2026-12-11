@@ -1,6 +1,6 @@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { Download } from 'lucide-react';
-import { PageHead, chartTooltip } from '../../components/ui.jsx';
+import { PageHead, chartTooltip } from '../../components/common/ui.jsx';
 import { monthlyGrowth, courses } from '../../data/mock.js';
 
 export default function Reports() {

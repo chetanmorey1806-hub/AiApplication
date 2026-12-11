@@ -1,30 +1,20 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, BookOpen, Bot, FileSpreadsheet, Code2, ClipboardCheck, FolderKanban, Award, LineChart,
   Users, PlusSquare, Inbox, ShieldCheck, CreditCard, BarChart3, Settings, LogOut, Bell, Search, Brain, Layers, UserCheck,
   PlayCircle, UsersRound, FileText, ListChecks, GitPullRequest, UserCircle,
-  GraduationCap, Presentation, FolderTree, ClipboardList, Wallet, PanelLeftClose, PanelLeftOpen, HelpCircle, Menu, X,
+  GraduationCap, Presentation, FolderTree, ClipboardList, Wallet, PanelLeftClose, PanelLeftOpen, HelpCircle, Menu, X, Megaphone, CheckCheck,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext.jsx';
-import { initials } from '../utils/format.js';
-import useTableCards from '../hooks/useTableCards.js';
+import { ErrorBoundary, Loader, PageTransition, ThemeToggle } from '../common/Feedback.jsx';
+import { useTheme } from '../../context/ThemeContext.jsx';
+import { storage } from '../../services/storage.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { initials } from '../../utils/format.js';
+import useTableCards from '../../hooks/useTableCards.js';
 
 const menus = {
-  student: [
-    { section: 'Learn' },
-    { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/student/courses', label: 'Courses', icon: BookOpen },
-    { to: '/student/progress', label: 'Progress', icon: LineChart },
-    { section: 'AI Tools' },
-    { to: '/student/ai-tutor', label: 'AI Tutor', icon: Bot },
-    { to: '/student/data-analyzer', label: 'AI Data Analyzer', icon: FileSpreadsheet },
-    { section: 'Practice' },
-    { to: '/student/coding-lab', label: 'Coding Lab', icon: Code2 },
-    { to: '/student/quizzes', label: 'Quiz & Exams', icon: ClipboardCheck },
-    { to: '/student/projects', label: 'Projects', icon: FolderKanban },
-    { to: '/student/certificates', label: 'Certificates', icon: Award },
-  ],
   trainer: [
     { section: 'Overview' },
     { to: '/trainer/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -38,11 +28,12 @@ const menus = {
     { to: '/trainer/batches', label: 'Batches', icon: UsersRound },
     { section: 'Assessment' },
     { to: '/trainer/assignments', label: 'Assignments', icon: FileText },
-    { to: '/trainer/submissions', label: 'Submissions', icon: Inbox },
+    { to: '/trainer/submissions', label: 'Assignment Review', icon: Inbox },
     { to: '/trainer/quiz-management', label: 'Quiz Management', icon: ListChecks },
-    { to: '/trainer/project-reviews', label: 'Project Reviews', icon: GitPullRequest },
+    { to: '/trainer/project-reviews', label: 'Project Evaluation', icon: GitPullRequest },
+    { to: '/trainer/announcements', label: 'Announcements', icon: Megaphone },
     { section: 'Insights' },
-    { to: '/trainer/reports', label: 'Reports', icon: BarChart3 },
+    { to: '/trainer/reports', label: 'Progress Reports', icon: BarChart3 },
     { to: '/trainer/profile', label: 'Profile', icon: UserCircle },
   ],
   admin: [
@@ -52,6 +43,7 @@ const menus = {
     { to: '/admin/users', label: 'Users', icon: Users },
     { to: '/admin/students', label: 'Students', icon: GraduationCap },
     { to: '/admin/trainers', label: 'Trainers', icon: Presentation },
+    { to: '/admin/trainer-approval', label: 'Trainer Approval', icon: UserCheck },
     { section: 'Learning' },
     { to: '/admin/courses', label: 'Courses', icon: BookOpen },
     { to: '/admin/categories', label: 'Categories', icon: FolderTree },
@@ -60,6 +52,7 @@ const menus = {
     { to: '/admin/batches', label: 'Batches', icon: UsersRound },
     { to: '/admin/enrollments', label: 'Enrollments', icon: UserCheck },
     { section: 'Assessment' },
+    { to: '/admin/quizzes', label: 'Quizzes', icon: ListChecks },
     { to: '/admin/assignments', label: 'Assignments', icon: ClipboardList },
     { to: '/admin/projects', label: 'Projects', icon: FolderKanban },
     { to: '/admin/certificates', label: 'Certificates', icon: ShieldCheck },
@@ -72,28 +65,60 @@ const menus = {
   ],
 };
 
-export default function Layout() {
+const seedNotes = {
+  trainer: [
+    { id: 1, title: 'New submission', body: 'Aarav Patil submitted “Pivot Table Practice”.', to: '/trainer/submissions' },
+    { id: 2, title: 'Project ready for review', body: 'Sneha Joshi submitted “Student Performance Analysis”.', to: '/trainer/project-reviews' },
+    { id: 3, title: 'Batch starts tomorrow', body: 'DA-Morning-Dec26 · first session at 09:00.', to: '/trainer/batches' },
+  ],
+  admin: [
+    { id: 1, title: 'Trainer approval pending', body: '3 trainer applications are waiting.', to: '/admin/trainer-approval' },
+    { id: 2, title: 'New enrollments', body: '9 students enrolled this month.', to: '/admin/enrollments' },
+    { id: 3, title: 'Payment refunded', body: 'A ₹2,497 refund was processed.', to: '/admin/payments' },
+  ],
+};
+
+export default function DashboardLayout() {
   const { user, logout } = useAuth();
+  const { isDark } = useTheme();
   const navigate = useNavigate();
   const items = menus[user.role];
   const { pathname } = useLocation();
   const light = user.role === 'trainer';
   const admin = user.role === 'admin';
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => storage.get(`sidebar_collapsed_${user.role}`, false));
   const [menuOpen, setMenuOpen] = useState(false); // phone/tablet drawer
+  const [bellOpen, setBellOpen] = useState(false);
+  const [notes, setNotes] = useState(() => storage.get(`notifications_${user.role}`, seedNotes[user.role]));
+  const [q, setQ] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const bellRef = useRef(null);
   useTableCards();
+
+  useEffect(() => { storage.set(`sidebar_collapsed_${user.role}`, collapsed); }, [collapsed, user.role]);
+  useEffect(() => { storage.set(`notifications_${user.role}`, notes); }, [notes, user.role]);
   // Close the drawer after navigating, and lock page scroll while it is open.
-  useEffect(() => { setMenuOpen(false); window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { setMenuOpen(false); setBellOpen(false); window.scrollTo(0, 0); }, [pathname]);
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
-    const onKey = (e) => e.key === 'Escape' && setMenuOpen(false);
+    const onKey = (e) => e.key === 'Escape' && (setMenuOpen(false), setBellOpen(false));
     window.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); };
   }, [menuOpen]);
-  const current = items.find((it) => it.to && (pathname === it.to || pathname.startsWith(`${it.to}/`)));
+  useEffect(() => {
+    const close = (e) => { if (bellRef.current && !bellRef.current.contains(e.target)) setBellOpen(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, []);
+
+  const pages = useMemo(() => items.filter((it) => it.to), [items]);
+  const matches = q.trim() ? pages.filter((it) => it.label.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [];
+  const go = (to) => { setQ(''); setSearchOpen(false); navigate(to); };
+
+  const current = pages.find((it) => pathname === it.to || pathname.startsWith(`${it.to}/`));
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const themeClass = light ? ' theme-light' : admin ? ` theme-admin${collapsed ? ' collapsed' : ''}` : '';
+  const themeClass = (light ? ' theme-light' : ` theme-admin${collapsed ? ' collapsed' : ''}`) + (isDark ? ' dark' : '');
 
   return (
     <div className={`app${themeClass}`}>
@@ -115,7 +140,7 @@ export default function Layout() {
             <div className="brand-logo"><Brain size={20} color="#fff" /></div>
             <div>
               <h1>DataMind AI</h1>
-              <small>Learn Data. Master AI.</small>
+              <small>Trainer workspace</small>
             </div>
           </div>
         )}
@@ -124,7 +149,7 @@ export default function Layout() {
             it.section ? (
               <div key={i} className="nav-section">{it.section}</div>
             ) : (
-              <NavLink key={it.to} to={it.to} end={it.end} title={collapsed ? it.label : undefined}>
+              <NavLink key={it.to} to={it.to} title={collapsed ? it.label : undefined}>
                 <it.icon size={admin ? 20 : 18} /> <span className="lbl">{it.label}</span>
               </NavLink>
             )
@@ -154,22 +179,42 @@ export default function Layout() {
               <p>{current?.to === '/admin/dashboard' ? `${greeting}, ${user.name.split(' ')[0]}!` : 'DataMind AI · Admin console'}</p>
             </div>
           ) : (
-            <>
             <div className="topbar-mobile-title">{current?.label ?? 'DataMind AI'}</div>
-            <div className="search">
-              <Search size={16} />
-              <input placeholder="Search courses, lessons, projects…" />
-            </div>
-            </>
           )}
-          <div className="topbar-right">
+          {!admin && (
+            <form className="search relative" onSubmit={(e) => { e.preventDefault(); if (matches[0]) go(matches[0].to); }}>
+              <Search size={16} />
+              <input placeholder="Search pages… (e.g. quiz, lessons)" value={q} onFocus={() => setSearchOpen(true)} onBlur={() => setTimeout(() => setSearchOpen(false), 150)} onChange={(e) => setQ(e.target.value)} aria-label="Search pages" />
+              {searchOpen && matches.length > 0 && (
+                <div className="st-dropdown" style={{ top: 46, left: 0, right: 'auto', width: '100%' }}>
+                  {matches.map((m) => <div key={m.to} className="item" onMouseDown={() => go(m.to)}><m.icon size={16} /> {m.label}</div>)}
+                </div>
+              )}
+            </form>
+          )}
+          <div className="topbar-right" ref={bellRef}>
+            <ThemeToggle />
             {admin && <button className="icon-btn hide-sm" title="Settings" onClick={() => navigate('/admin/settings')}><Settings size={18} /></button>}
             {admin && <a className="icon-btn hide-sm" title="Help" href="mailto:support@datamind.ai"><HelpCircle size={18} /></a>}
-            <button className="icon-btn" title="Notifications">
+            <button className="icon-btn" title="Notifications" onClick={() => setBellOpen((o) => !o)} aria-expanded={bellOpen}>
               <Bell size={18} />
-              <span className="dot">3</span>
+              {notes.length > 0 && <span className="dot">{notes.length}</span>}
             </button>
-            <div className="user-chip" style={light ? { cursor: 'pointer' } : undefined} onClick={light ? () => navigate('/trainer/profile') : undefined}>
+            {bellOpen && (
+              <div className="st-dropdown" style={{ top: 58, maxWidth: 'calc(100vw - 24px)' }}>
+                <div className="row between" style={{ padding: '4px 8px 8px' }}>
+                  <b>Notifications</b>
+                  {notes.length > 0 && <button className="link-btn row" style={{ gap: 4 }} onClick={() => setNotes([])}><CheckCheck size={14} /> Mark all read</button>}
+                </div>
+                {notes.length ? notes.map((n) => (
+                  <div key={n.id} className="item" onClick={() => { setNotes((l) => l.filter((x) => x.id !== n.id)); navigate(n.to); }}>
+                    <Bell size={16} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <div><b>{n.title}</b><div className="muted">{n.body}</div></div>
+                  </div>
+                )) : <div className="muted small" style={{ padding: 12 }}>You're all caught up 🎉</div>}
+              </div>
+            )}
+            <div className="user-chip" style={{ cursor: 'pointer' }} onClick={() => navigate(admin ? '/admin/settings' : '/trainer/profile')}>
               <div className="avatar">{initials(user.name)}</div>
               <div className="user-chip-text">
                 <div style={{ fontSize: 14, fontWeight: 500 }}>{user.name}</div>
@@ -179,7 +224,11 @@ export default function Layout() {
           </div>
         </header>
         <main className="content">
-          <Outlet />
+          <ErrorBoundary resetKey={pathname}>
+            <AnimatePresence mode="wait">
+              <PageTransition key={pathname} id={pathname}><Suspense fallback={<Loader />}><Outlet /></Suspense></PageTransition>
+            </AnimatePresence>
+          </ErrorBoundary>
         </main>
       </div>
     </div>

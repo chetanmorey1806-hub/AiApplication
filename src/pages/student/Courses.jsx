@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, Plus, ArrowLeft } from 'lucide-react';
-import CourseCard from '../../components/student/CourseCard.jsx';
+import CourseCard from '../../modules/courses/CourseCard.jsx';
 import { useStudent } from '../../context/StudentStore.jsx';
 import { studentCourses } from '../../data/studentData.js';
 

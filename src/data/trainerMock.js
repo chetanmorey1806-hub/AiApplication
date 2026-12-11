@@ -1,4 +1,4 @@
-// Seed data for the trainer panel. Replace with API calls (src/utils/api.js) once the backend is ready.
+// Seed data for the trainer panel. Swap for service calls (src/services/) when a backend is added.
 import { courses as allCourses, quizzes as baseQuizzes } from './mock.js';
 
 const TRAINER = 'Rahul Deshmukh';

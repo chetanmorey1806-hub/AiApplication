@@ -1,6 +1,6 @@
 import { Award, Download, ShieldCheck, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { PageHead, Progress } from '../../components/ui.jsx';
+import { PageHead, Progress } from '../../components/common/ui.jsx';
 import { certificates, courses } from '../../data/mock.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 

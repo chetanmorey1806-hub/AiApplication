@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Download, Pencil, Plus, ShieldCheck, Trash2, UserCog, Users as UsersIcon, Presentation, GraduationCap } from 'lucide-react';
-import { StatusBadge, Toast } from '../../components/ui.jsx';
-import { AStat, DataTable, FormModal, Filter, Person, Search, exportCsv } from '../../components/admin.jsx';
+import { StatusBadge, Toast } from '../../components/common/ui.jsx';
+import { AStat, DataTable, FormModal, Filter, Person, Search, exportCsv } from '../../components/common/DataKit.jsx';
 import { useAdmin } from '../../context/AdminStore.jsx';
 
 const ROLES = ['student', 'trainer', 'admin'];
@@ -29,7 +29,6 @@ export default function Users() {
   const count = (r) => users.filter((u) => u.role === r).length;
   const save = (v) => {
     if (users.some((u) => u.email.toLowerCase() === v.email.toLowerCase() && u.id !== form.id)) { alert('A user with this email already exists.'); return; }
-    // TODO: POST/PUT /api/admin/users – backend hashes the password and emails an invite
     if (form.id) { update('users', form.id, v); setToast('User updated'); }
     else { add('users', { ...v, joined: new Date().toISOString().slice(0, 10), plan: v.role === 'student' ? 'Free' : undefined }); setToast('User created – invite email queued'); }
     setForm(null);

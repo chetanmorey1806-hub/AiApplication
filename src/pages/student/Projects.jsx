@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { GitBranch, Download, Send } from 'lucide-react';
-import { PageHead, LevelBadge, StatusBadge, Modal, Toast } from '../../components/ui.jsx';
+import { PageHead, LevelBadge, StatusBadge, Modal, Toast } from '../../components/common/ui.jsx';
 import { projects as seed } from '../../data/mock.js';
 
 export default function Projects() {
@@ -16,7 +16,6 @@ export default function Projects() {
 
   const submit = (e) => {
     e.preventDefault();
-    // TODO: POST /api/projects/:id/submissions
     setProjects((ps) => ps.map((p) => (p.id === open.id ? { ...p, status: 'Submitted', github } : p)));
     setOpen(null); setGithub(''); setNotes('');
     setToast('Project submitted for trainer review');

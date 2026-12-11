@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { StatusBadge, Toast } from '../../components/ui.jsx';
-import { FormModal, Switch, money } from '../../components/admin.jsx';
+import { StatusBadge, Toast } from '../../components/common/ui.jsx';
+import { FormModal, Switch, money } from '../../components/common/DataKit.jsx';
 import { useAdmin } from '../../context/AdminStore.jsx';
 
 const slugify = (s) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');

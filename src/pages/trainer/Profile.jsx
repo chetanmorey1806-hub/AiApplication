@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { BookOpen, Star, Users, X } from 'lucide-react';
-import { PageHead, Toast } from '../../components/ui.jsx';
+import { PageHead, Toast } from '../../components/common/ui.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
 import { initials } from '../../utils/format.js';
 
 export default function Profile() {
-  const { user } = useAuth();
+  const { user, changePassword, updateUser } = useAuth();
   const { profile, setProfile, courses, batches, reset } = useTrainer();
   const [form, setForm] = useState({ name: user.name, email: user.email, ...profile });
   const [skill, setSkill] = useState('');
@@ -24,17 +24,22 @@ export default function Profile() {
   };
   const saveProfile = (e) => {
     e.preventDefault();
-    // TODO: PUT /api/trainer/profile (name/email changes also need the auth service)
     const { name, email, ...rest } = form;
+    if (name.trim().length < 3) return setToast('Name must be at least 3 characters');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setToast('Enter a valid email');
+    updateUser({ name: name.trim(), email: email.trim().toLowerCase() });
     setProfile({ ...rest, notify });
     setToast('Profile saved');
   };
-  const changePw = (e) => {
+  const changePw = async (e) => {
     e.preventDefault();
+    if (!pw.current) return setPwErr('Enter your current password.');
     if (pw.next.length < 8) return setPwErr('New password must be at least 8 characters.');
     if (pw.next !== pw.confirm) return setPwErr('Passwords do not match.');
-    // TODO: POST /api/auth/change-password
-    setPwErr(''); setPw({ current: '', next: '', confirm: '' }); setToast('Password updated');
+    try {
+      await changePassword(pw.current, pw.next);
+      setPwErr(''); setPw({ current: '', next: '', confirm: '' }); setToast('Password updated');
+    } catch (err) { setPwErr(err.message); }
   };
 
   const totalStudents = batches.reduce((s, b) => s + b.students, 0);

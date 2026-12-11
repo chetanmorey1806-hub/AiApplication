@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Eye, EyeOff, FileText, PencilRuler, Plus, Trash2, Video } from 'lucide-react';
-import { PageHead, Modal, Toast } from '../../components/ui.jsx';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { BookOpenText, Eye, EyeOff, FileText, PencilRuler, Plus, Trash2, Video } from 'lucide-react';
+import { PageHead, Modal, Toast } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
 import { CoursePicker } from './Modules.jsx';
 
@@ -14,6 +14,7 @@ const blank = { title: '', type: 'video', duration: '', url: '' };
 
 export default function Lessons() {
   const { state } = useLocation();
+  const navigate = useNavigate();
   const { courses, course, update } = useTrainer();
   const [courseId, setCourseId] = useState(state?.courseId ?? courses[0]?.id);
   const [moduleFilter, setModuleFilter] = useState(state?.moduleId ?? 'all');
@@ -92,6 +93,7 @@ export default function Lessons() {
                       <button className="btn sm" title={l.published !== false ? 'Hide' : 'Show'} onClick={() => patchLesson(l, { published: l.published === false })}>
                         {l.published !== false ? <EyeOff size={14} /> : <Eye size={14} />}
                       </button>
+                      <button className="btn sm" title="Theory, examples & practical tasks" onClick={() => navigate(`/trainer/lessons/${c.id}/${encodeURIComponent(l.id)}/content`)}><BookOpenText size={14} /> Content{l.content ? ` (${(l.content.theory?.length || 0) + (l.content.examples?.length || 0) + (l.content.tasks?.length || 0)})` : ''}</button>
                       <button className="btn sm" onClick={() => setForm({ title: l.title, type: l.type, duration: l.duration, url: l.url || '', moduleId: l.moduleId, editingId: l.id })}>Edit</button>
                       <button className="btn sm danger" onClick={() => del(l)}><Trash2 size={14} /></button>
                     </div>

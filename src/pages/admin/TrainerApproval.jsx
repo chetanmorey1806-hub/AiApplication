@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
-import { PageHead, StatusBadge } from '../../components/ui.jsx';
+import { PageHead, StatusBadge } from '../../components/common/ui.jsx';
 import { users } from '../../data/mock.js';
 import { initials } from '../../utils/format.js';
 

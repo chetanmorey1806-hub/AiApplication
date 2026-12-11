@@ -1,5 +1,5 @@
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
-import { PageHead, Progress, StatCard, chartTooltip } from '../../components/ui.jsx';
+import { PageHead, Progress, StatCard, chartTooltip } from '../../components/common/ui.jsx';
 import { courses } from '../../data/mock.js';
 import { Clock, CheckCircle2, Trophy, Flame } from 'lucide-react';
 

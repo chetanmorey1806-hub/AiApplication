@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ClipboardList, Clock, Inbox, Plus, Download } from 'lucide-react';
-import { Progress, StatusBadge, Toast } from '../../components/ui.jsx';
-import { AStat, DataTable, Filter, FormModal, Search, exportCsv } from '../../components/admin.jsx';
+import { Progress, StatusBadge, Toast } from '../../components/common/ui.jsx';
+import { AStat, DataTable, Filter, FormModal, Search, exportCsv } from '../../components/common/DataKit.jsx';
 import { useAdmin } from '../../context/AdminStore.jsx';
 
 const TODAY = new Date().toISOString().slice(0, 10);

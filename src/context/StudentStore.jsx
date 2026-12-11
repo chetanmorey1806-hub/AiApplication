@@ -13,6 +13,11 @@ const initialState = () => ({
   bookmarks: [],
   assignments: seedAssignments,
   labHistory: [],
+  topicsDone: [], // AI / analytics topic ids marked complete
+  practice: {}, // topicId -> { score, total, at }
+  exercisesDone: [],
+  excelTasksDone: [],
+  quizAttempts: [], // { quizId, title, score, total, at }
   notifications: notificationsSeed,
   activeDays: [], // ISO dates with learning activity
   minutesByDay: {},
@@ -34,7 +39,7 @@ export function StudentStoreProvider({ children }) {
   const [state, setState] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY));
-      if (saved) return { ...initialState(), ...saved, prefs: { ...initialState().prefs, ...saved.prefs } };
+      if (saved) return { ...initialState(), ...saved, prefs: { ...initialState().prefs, ...saved.prefs }, profile: { ...initialState().profile, ...saved.profile } };
     } catch { /* ignore corrupt storage */ }
     return seedStreak(initialState());
   });
@@ -62,6 +67,14 @@ export function StudentStoreProvider({ children }) {
       ...s, assignments: s.assignments.map((a) => (a.id === id ? { ...a, status: 'submitted', answer, fileName, submittedAt: today() } : a)),
     }, 15)),
     addLabRun: (run) => setState((s) => logActivity({ ...s, labHistory: [{ ...run, at: new Date().toISOString() }, ...s.labHistory].slice(0, 50) }, 2)),
+    completeTopic: (id, minutes = 20) => setState((s) => (s.topicsDone.includes(id) ? s : logActivity({ ...s, topicsDone: [...s.topicsDone, id] }, minutes))),
+    resetTopic: (id) => setState((s) => ({ ...s, topicsDone: s.topicsDone.filter((x) => x !== id) })),
+    savePractice: (topicId, score, total) => setState((s) => logActivity({ ...s, practice: { ...s.practice, [topicId]: { score, total, at: new Date().toISOString() } } }, 5)),
+    toggleExercise: (id) => setState((s) => (s.exercisesDone.includes(id)
+      ? { ...s, exercisesDone: s.exercisesDone.filter((x) => x !== id) }
+      : logActivity({ ...s, exercisesDone: [...s.exercisesDone, id] }, 10))),
+    completeExcelTask: (id) => setState((s) => (s.excelTasksDone.includes(id) ? s : logActivity({ ...s, excelTasksDone: [...s.excelTasksDone, id] }, 5))),
+    recordQuiz: (attempt) => setState((s) => logActivity({ ...s, quizAttempts: [{ ...attempt, at: new Date().toISOString() }, ...s.quizAttempts].slice(0, 100) }, 10)),
     dismissNotification: (id) => setState((s) => ({ ...s, notifications: s.notifications.filter((n) => n.id !== id) })),
     setPrefs: (patch) => setState((s) => ({ ...s, prefs: { ...s.prefs, ...patch } })),
     setProfile: (patch) => setState((s) => ({ ...s, profile: { ...s.profile, ...patch } })),

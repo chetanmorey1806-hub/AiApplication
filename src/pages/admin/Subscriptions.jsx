@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
-import { PageHead, StatusBadge } from '../../components/ui.jsx';
+import { PageHead, StatusBadge } from '../../components/common/ui.jsx';
 import { plans as seed } from '../../data/mock.js';
 
 const payments = [

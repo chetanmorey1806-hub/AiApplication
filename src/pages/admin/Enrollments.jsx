@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BookOpen, CheckCircle2, Download, Plus, TrendingUp, XCircle } from 'lucide-react';
-import { Modal, Progress, StatusBadge, Toast } from '../../components/ui.jsx';
-import { AStat, DataTable, Filter, FormModal, Person, Search, exportCsv, money } from '../../components/admin.jsx';
+import { Modal, Progress, StatusBadge, Toast } from '../../components/common/ui.jsx';
+import { AStat, DataTable, Filter, FormModal, Person, Search, exportCsv, money } from '../../components/common/DataKit.jsx';
 import { useAdmin } from '../../context/AdminStore.jsx';
 
 export default function Enrollments() {

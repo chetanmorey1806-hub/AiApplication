@@ -1,4 +1,4 @@
-// Mock data – replace with API calls (see src/utils/api.js) once the backend is ready.
+// Mock data for demonstration. Swap for service calls (src/services/) when a backend is added.
 
 const da = [
   ['Advanced Excel', 'Formulas, Functions, Pivot Tables, Charts', '📗', 'Beginner'],

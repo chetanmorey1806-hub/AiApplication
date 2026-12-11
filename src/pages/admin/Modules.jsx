@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Check, PlayCircle, Plus, Trash2, X, Pencil } from 'lucide-react';
-import { Toast } from '../../components/ui.jsx';
-import { CardTitle, Filter, Search } from '../../components/admin.jsx';
+import { Toast } from '../../components/common/ui.jsx';
+import { CardTitle, Filter, Search } from '../../components/common/DataKit.jsx';
 import { useAdmin } from '../../context/AdminStore.jsx';
 import { Layers } from 'lucide-react';
 

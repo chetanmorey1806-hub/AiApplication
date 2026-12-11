@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Check, Clock, Mail, Presentation, Star, X, BookOpen } from 'lucide-react';
-import { Modal, StatusBadge, Toast } from '../../components/ui.jsx';
-import { AStat, DataTable, Person, Search, money } from '../../components/admin.jsx';
+import { Modal, StatusBadge, Toast } from '../../components/common/ui.jsx';
+import { AStat, DataTable, Person, Search, money } from '../../components/common/DataKit.jsx';
 import { useAdmin } from '../../context/AdminStore.jsx';
 import { initials } from '../../utils/format.js';
 

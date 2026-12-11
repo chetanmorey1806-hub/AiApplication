@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { PlayCircle, FileText, Code2, CheckCircle2, Lock, ChevronDown, ChevronLeft, Clock, Users, Star, BookOpen, Award, Check } from 'lucide-react';
-import { CourseThumb } from '../../components/student/CourseCard.jsx';
+import { CourseThumb } from '../../modules/courses/CourseCard.jsx';
 import { useStudent } from '../../context/StudentStore.jsx';
 import { studentCourses } from '../../data/studentData.js';
 import { initials } from '../../utils/format.js';

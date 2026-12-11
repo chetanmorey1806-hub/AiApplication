@@ -1,29 +1,40 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, BookOpen, Bot, FileSpreadsheet, Terminal, Database, ClipboardCheck, ClipboardList, FolderKanban,
   Award, LineChart, UserCog, Sun, Moon, Settings, Bell, LogOut, Flame, PanelLeftClose, PanelLeftOpen, Menu, Search, Brain, X,
+  Sparkles, BarChart3, BookText, Dumbbell, Table2, PieChart,
 } from 'lucide-react';
+import { ErrorBoundary, Loader, PageTransition } from '../common/Feedback.jsx';
+import { useTheme } from '../../context/ThemeContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { StudentStoreProvider, useStudent } from '../../context/StudentStore.jsx';
 import { initials } from '../../utils/format.js';
-import '../../styles/student.css';
+import '../../assets/styles/student.css';
 
 const nav = [
   { sec: 'Learn' },
   { to: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/student/courses', label: 'My Courses', icon: BookOpen },
-  { to: '/student/progress', label: 'My Progress', icon: LineChart },
+  { to: '/student/ai-learning', label: 'AI Learning', icon: Sparkles },
+  { to: '/student/data-analytics', label: 'Data Analytics', icon: BarChart3 },
+  { to: '/student/theory-examples', label: 'Theory & Examples', icon: BookText },
+  { to: '/student/power-bi', label: 'Power BI Learning', icon: PieChart },
   { sec: 'AI Tools' },
   { to: '/student/ai-tutor', label: 'AI Tutor', icon: Bot },
   { to: '/student/data-analyzer', label: 'Data Analyzer', icon: FileSpreadsheet },
   { sec: 'Practice' },
-  { to: '/student/python-lab', label: 'Python Lab', icon: Terminal },
-  { to: '/student/sql-lab', label: 'SQL Lab', icon: Database },
-  { to: '/student/quizzes', label: 'Quiz Center', icon: ClipboardCheck },
+  { to: '/student/exercises', label: 'Practical Exercises', icon: Dumbbell },
+  { to: '/student/excel-practice', label: 'Excel Practice', icon: Table2 },
+  { to: '/student/sql-practice', label: 'SQL Practice', icon: Database },
+  { to: '/student/python-practice', label: 'Python Practice', icon: Terminal },
+  { to: '/student/quizzes', label: 'Quiz & Exams', icon: ClipboardCheck },
   { to: '/student/assignments', label: 'Assignments', icon: ClipboardList },
   { to: '/student/projects', label: 'Projects', icon: FolderKanban },
-  { to: '/student/certificates', label: 'Certificates', icon: Award },
+  { sec: 'Achievements' },
+  { to: '/student/certificates', label: 'My Certificates', icon: Award },
+  { to: '/student/progress', label: 'Learning Progress', icon: LineChart },
   { sec: 'Account' },
   { to: '/student/profile', label: 'Profile & Settings', icon: UserCog },
 ];
@@ -38,7 +49,8 @@ function Shell() {
   const [bellOpen, setBellOpen] = useState(false);
   const [q, setQ] = useState('');
   const bellRef = useRef(null);
-  const light = st.prefs.theme === 'light';
+  const { isDark, setMode, toggle } = useTheme();
+  const light = !isDark;
   const goalPct = Math.min(100, Math.round((st.todayMinutes / st.prefs.dailyGoalMinutes) * 100));
   const left = Math.max(0, st.prefs.dailyGoalMinutes - st.todayMinutes);
 
@@ -53,7 +65,7 @@ function Shell() {
   const fmt = (m) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60 ? `${m % 60}m` : ''}`.trim() : `${m}m`);
 
   return (
-    <div className={`st-app ${light ? 'light' : ''}`}>
+    <div className={`st-app ${light ? 'light' : 'dark'}`}>
       <header className="st-header">
         <div className="row" style={{ gap: 12 }}>
           <button className="st-round st-menu-btn" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Menu">{mobileOpen ? <X size={18} /> : <Menu size={18} />}</button>
@@ -64,7 +76,7 @@ function Shell() {
           <input placeholder="Search courses…" value={q} onChange={(e) => setQ(e.target.value)} />
         </form>
         <div className="st-header-actions" ref={bellRef}>
-          <button className="st-round" title="Toggle theme" onClick={() => st.setPrefs({ theme: light ? 'dark' : 'light' })}>{light ? <Moon size={18} /> : <Sun size={18} />}</button>
+          <button className="st-round" title="Toggle theme" onClick={toggle}>{light ? <Moon size={18} /> : <Sun size={18} />}</button>
           <button className="st-round" title="Notifications" onClick={() => setBellOpen(!bellOpen)}>
             <Bell size={18} />{st.notifications.length > 0 && <span className="dot">{st.notifications.length}</span>}
           </button>
@@ -119,12 +131,18 @@ function Shell() {
           </div>
         </aside>
 
-        <main className="st-main"><Outlet /></main>
+        <main className="st-main">
+          <ErrorBoundary resetKey={location.pathname}>
+            <AnimatePresence mode="wait">
+              <PageTransition key={location.pathname} id={location.pathname}><Suspense fallback={<Loader />}><Outlet /></Suspense></PageTransition>
+            </AnimatePresence>
+          </ErrorBoundary>
+        </main>
       </div>
 
       <div className="st-theme-float">
-        <button className={light ? 'on' : ''} onClick={() => st.setPrefs({ theme: 'light' })} title="Light"><Sun size={16} /></button>
-        <button className={!light ? 'on' : ''} onClick={() => st.setPrefs({ theme: 'dark' })} title="Dark"><Moon size={16} /></button>
+        <button className={light ? 'on' : ''} onClick={() => setMode('light')} title="Light"><Sun size={16} /></button>
+        <button className={!light ? 'on' : ''} onClick={() => setMode('dark')} title="Dark"><Moon size={16} /></button>
       </div>
     </div>
   );

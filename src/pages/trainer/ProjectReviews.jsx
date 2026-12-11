@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ExternalLink, GitBranch } from 'lucide-react';
-import { PageHead, Modal, StatusBadge, Toast } from '../../components/ui.jsx';
+import { PageHead, Modal, StatusBadge, Toast } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
 import { initials } from '../../utils/format.js';
 
@@ -22,7 +22,6 @@ export default function ProjectReviews() {
 
   const open = (p) => setReview({ id: p.id, rubric: p.rubric ?? { code: 20, insight: 28, presentation: 20 }, feedback: p.feedback ?? '' });
   const decide = (status) => {
-    // TODO: POST /api/trainer/projects/:id/review
     update('projects', review.id, { status, rubric: review.rubric, feedback: review.feedback });
     setToast(status === 'Approved' ? 'Project approved' : 'Changes requested from student');
     setReview(null);

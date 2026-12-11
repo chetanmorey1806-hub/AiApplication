@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Bot, FileSpreadsheet, Terminal, Database, FolderKanban, Award, Sparkles, Check, ArrowRight, Languages, Star } from 'lucide-react';
-import { Brand } from './PublicShell.jsx';
+import { Brand } from '../../components/layout/PublicShell.jsx';
 import { courses, projects, plans } from '../../data/mock.js';
 
 const features = [

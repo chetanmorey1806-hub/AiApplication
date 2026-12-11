@@ -6,7 +6,7 @@ import {
 import {
   ArrowRight, ArrowUpRight, BookOpen, BookOpenText, CircleDollarSign, GraduationCap, Layers, ShoppingBag, UserCheck, UserPlus, Users,
 } from 'lucide-react';
-import { AStat, CardTitle, moneyShort, money } from '../../components/admin.jsx';
+import { AStat, CardTitle, moneyShort, money } from '../../components/common/DataKit.jsx';
 import { useAdmin } from '../../context/AdminStore.jsx';
 import { revenueDaily } from '../../data/adminMock.js';
 import { initials } from '../../utils/format.js';

@@ -3,14 +3,15 @@ import {
   seedUsers, seedCategories, seedCourses, seedBatches, seedEnrollments, seedAssignments, seedProjects,
   seedCertificates, seedPlans, seedPayments, seedSettings,
 } from '../data/adminMock.js';
+import { seedQuizzes } from '../data/trainerMock.js';
 
 // Client-side store for the admin panel, persisted to localStorage.
-// TODO: swap each mutation for the matching /api/admin/* call once the backend exists.
+// To add a backend later, replace these mutations with service calls.
 const KEY = 'dm_admin_store_v1';
 const seed = {
   users: seedUsers, categories: seedCategories, courses: seedCourses, batches: seedBatches, enrollments: seedEnrollments,
   assignments: seedAssignments, projects: seedProjects, certificates: seedCertificates, plans: seedPlans, payments: seedPayments,
-  settings: seedSettings,
+  settings: seedSettings, quizzes: seedQuizzes,
 };
 
 const Ctx = createContext(null);

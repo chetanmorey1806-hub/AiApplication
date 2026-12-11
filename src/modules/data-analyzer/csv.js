@@ -1,28 +1,4 @@
-// Small CSV parser + column profiler used by the AI Data Analyzer.
-export function parseCSV(text) {
-  const rows = [];
-  let row = [], cell = '', inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQuotes) {
-      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-      else if (ch === '"') inQuotes = false;
-      else cell += ch;
-    } else if (ch === '"') inQuotes = true;
-    else if (ch === ',') { row.push(cell); cell = ''; }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(cell); cell = '';
-      if (row.some((c) => c !== '')) rows.push(row);
-      row = [];
-    } else cell += ch;
-  }
-  row.push(cell);
-  if (row.some((c) => c !== '')) rows.push(row);
-  const [header = [], ...data] = rows;
-  return { columns: header.map((h) => h.trim()), rows: data };
-}
-
+// Column profiler (types, missing values, statistics) and the sample sales CSV.
 const isMissing = (v) => v === undefined || v === null || String(v).trim() === '' || ['na', 'n/a', 'null', 'nan'].includes(String(v).trim().toLowerCase());
 
 export function profile(columns, rows) {

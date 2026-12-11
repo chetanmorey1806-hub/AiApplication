@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { User, Lock, SlidersHorizontal, Bell, ShieldAlert, Save } from 'lucide-react';
-import { PageHead, Toast } from '../../components/ui.jsx';
+import { PageHead, Toast } from '../../components/common/ui.jsx';
 import { useStudent } from '../../context/StudentStore.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { initials } from '../../utils/format.js';
 import { studentCourses } from '../../data/studentData.js';
-import { passwordScore } from '../public/Register.jsx';
+import { passwordScore, strongPasswordError } from '../../utils/validation.js';
+import { useTheme } from '../../context/ThemeContext.jsx';
 
 function Switch({ on, onChange }) {
   return <button type="button" className={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)} aria-pressed={on} />;
 }
 
 export default function Profile() {
-  const { user, demoMode, updatePassword } = useAuth();
+  const { user, changePassword: changePw } = useAuth();
+  const theme = useTheme();
   const st = useStudent();
   const [tab, setTab] = useState('profile');
   const [p, setP] = useState(st.profile);
@@ -24,19 +26,20 @@ export default function Profile() {
 
   const saveProfile = (e) => {
     e.preventDefault();
-    st.setProfile(p); // TODO: update student_profiles via API / Supabase
+    st.setProfile(p);
     setToast('Profile saved');
   };
 
   const changePassword = async (e) => {
     e.preventDefault();
-    if (passwordScore(pw.next) < 3) return setPwError('Use 8+ characters with upper & lower case and a number');
+    if (!pw.current) return setPwError('Enter your current password');
+    if (passwordScore(pw.next) < 3) return setPwError(strongPasswordError);
     if (pw.next !== pw.confirm) return setPwError('Passwords do not match');
     setPwError('');
     try {
-      if (!demoMode && updatePassword) await updatePassword(pw.next);
+      await changePw(pw.current, pw.next);
       setPw({ current: '', next: '', confirm: '' });
-      setToast(demoMode ? 'Demo mode: password not changed' : 'Password updated');
+      setToast('Password updated');
     } catch (err) { setPwError(err.message); }
   };
 
@@ -84,8 +87,7 @@ export default function Profile() {
           {tab === 'security' && (
             <form onSubmit={changePassword} className="list" style={{ maxWidth: 440 }}>
               <h3>Change password</h3>
-              {!demoMode && <p className="muted small">You're signed in, so you can set a new password directly.</p>}
-              {demoMode && <label className="field">Current password<input className="input" type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></label>}
+              <label className="field">Current password<input className="input" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></label>
               <label className="field">New password<input className="input" type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></label>
               <label className="field">Confirm new password<input className="input" type="password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} /></label>
               {pwError && <span className="field-error">{pwError}</span>}
@@ -105,7 +107,7 @@ export default function Profile() {
                 </select>
               </label>
               <div className="list-item between"><div><b className="small">Dark theme</b><div className="muted small">Switch between dark and light mode</div></div>
-                <Switch on={st.prefs.theme === 'dark'} onChange={(v) => st.setPrefs({ theme: v ? 'dark' : 'light' })} /></div>
+                <Switch on={theme.isDark} onChange={(v) => theme.setMode(v ? 'dark' : 'light')} /></div>
               <div className="list-item between" style={{ borderColor: 'var(--danger)' }}>
                 <div className="row"><ShieldAlert size={18} color="var(--danger)" /><div><b className="small">Reset demo progress</b><div className="muted small">Clears lessons, notes and lab history on this device</div></div></div>
                 <button className="btn sm danger" onClick={() => { if (confirm('Reset all learning progress on this device?')) { st.resetAll(); setToast('Progress reset'); } }}>Reset</button>

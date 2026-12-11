@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Download, Mail } from 'lucide-react';
-import { PageHead, Progress, StatusBadge, Modal, Kpi, Toast } from '../../components/ui.jsx';
+import { PageHead, Progress, StatusBadge, Modal, Kpi, Toast } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
 import { initials } from '../../utils/format.js';
 

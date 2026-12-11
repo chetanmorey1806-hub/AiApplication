@@ -3,9 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Play, Pause, ChevronLeft, ChevronRight, CheckCircle2, Circle, Bookmark, BookmarkCheck, Download, FileText, Bot, Send, Lock, Terminal, Database } from 'lucide-react';
 import { useStudent } from '../../context/StudentStore.jsx';
 import { findLesson, lessonContent } from '../../data/studentData.js';
-import { mockAIReply } from '../../utils/aiMock.js';
+import { reply } from '../../modules/ai-tutor/tutorEngine.js';
+import { datasets, downloadText } from '../../modules/data-analytics/datasets.js';
 import { typeIcon } from './CourseDetail.jsx';
-import { Toast } from '../../components/ui.jsx';
+import { Toast } from '../../components/common/ui.jsx';
 
 function VideoPlayer({ lesson, onEnd }) {
   const total = lesson.minutes * 60;
@@ -94,7 +95,7 @@ export default function LessonLearning() {
     e.preventDefault();
     if (!ask.trim()) return;
     const q = ask;
-    setChat((c) => [...c, { role: 'user', text: q }, { role: 'ai', ...mockAIReply(`${q} ${course.title}`, st.prefs.language) }]);
+    setChat((c) => [...c, { role: 'user', text: q }, { role: 'ai', ...reply(`${q} ${course.title}`, st.prefs.language) }]);
     setAsk('');
   };
   const isSql = /SQL/i.test(course.title);
@@ -167,16 +168,20 @@ export default function LessonLearning() {
           )}
           {tab === 'resources' && (
             <div className="card list">
-              {[[`${lesson.title} – Notes.pdf`, '1.2 MB'], [`${module.title} cheat sheet.pdf`, '420 KB'], ['practice_dataset.csv', '86 KB']].map(([n, s]) => (
-                <div key={n} className="list-item"><FileText size={18} color="var(--primary)" /><span className="small" style={{ flex: 1 }}>{n}</span><span className="muted small">{s}</span>
-                  <button className="btn sm" onClick={() => setToast('Downloads will be served from lesson_resources once the backend is connected')}><Download size={14} /></button></div>
+              {[
+                [`${lesson.title} – Notes.txt`, 'Lesson summary + your notes', () => downloadText(`${lesson.title} - Notes.txt`, [`${course.title} › ${module.title} › ${lesson.title}`, '', content.overview, '', 'Key points:', ...content.points.map((p) => `- ${p}`), '', 'Example:', content.code || '', '', 'My notes:', note || '(none yet)'].join('\n'), 'text/plain')],
+                [`${module.title} – cheat sheet.txt`, 'Key ideas & example code', () => downloadText(`${module.title} - cheat sheet.txt`, [`${module.title} cheat sheet`, '', ...content.points.map((p) => `• ${p}`), '', content.code || ''].join('\n'), 'text/plain')],
+                ...datasets.slice(0, 2).map((d) => [d.file, d.description, () => downloadText(d.file, d.csv)]),
+              ].map(([n, desc, fn]) => (
+                <div key={n} className="list-item"><FileText size={18} color="var(--primary)" /><div className="small" style={{ flex: 1, minWidth: 0 }}><b>{n}</b><div className="muted">{desc}</div></div>
+                  <button className="btn sm" onClick={() => { fn(); setToast(`Downloaded ${n}`); }} aria-label={`Download ${n}`}><Download size={14} /></button></div>
               ))}
             </div>
           )}
           {tab === 'ai' && (
             <div className="card">
               <div className="list" style={{ marginBottom: 12 }}>
-                {!chat.length && <p className="muted small">Ask anything about "{lesson.title}". The AI Tutor knows which lesson you are on.</p>}
+                {!chat.length && <p className="muted small">Ask anything about "{lesson.title}". The simulated tutor answers from the lesson library.</p>}
                 {chat.map((m, i) => <div key={i} className={`msg ${m.role}`} style={{ maxWidth: '90%' }}>{m.text}{m.code && <pre>{m.code}</pre>}</div>)}
               </div>
               <form className="chat-input" onSubmit={sendAsk}>

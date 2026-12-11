@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Brain } from 'lucide-react';
-import '../../styles/student.css';
+import '../../assets/styles/student.css';
 
 export function Brand() {
   return <Link to="/" className="st-brand"><div className="st-brand-logo"><Brain size={20} /></div>DataMind AI</Link>;

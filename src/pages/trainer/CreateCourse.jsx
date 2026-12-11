@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
-import { PageHead, Toast } from '../../components/ui.jsx';
+import { PageHead, Toast } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
 
 const ICONS = ['📊', '🐍', '🗄️', '📗', '🧠', '🤖', '📈', '✨'];
@@ -13,9 +13,13 @@ const emptyModule = () => ({ title: '', lessons: [{ title: '', type: 'video' }] 
 
 export default function CreateCourse() {
   const navigate = useNavigate();
-  const { add } = useTrainer();
-  const [form, setForm] = useState({ title: '', topics: '', category: 'Data Analytics', level: 'Beginner', price: 0, duration: '6 weeks', icon: ICONS[0], gradient: GRADIENTS[0] });
-  const [modules, setModules] = useState([emptyModule()]);
+  const { id } = useParams();
+  const { add, update, course } = useTrainer();
+  const editing = id ? course(id) : null;
+  const [form, setForm] = useState(() => (editing
+    ? { title: editing.title, topics: editing.topics ?? '', category: editing.category, level: editing.level, price: editing.price ?? 0, duration: editing.duration ?? '6 weeks', icon: editing.icon ?? ICONS[0], gradient: editing.gradient ?? GRADIENTS[0] }
+    : { title: '', topics: '', category: 'Data Analytics', level: 'Beginner', price: 0, duration: '6 weeks', icon: ICONS[0], gradient: GRADIENTS[0] }));
+  const [modules, setModules] = useState(() => (editing?.modules.length ? editing.modules.map((m) => ({ ...m, lessons: m.lessons.map((l) => ({ ...l })) })) : [emptyModule()]));
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
 
@@ -24,25 +28,33 @@ export default function CreateCourse() {
   const updLesson = (i, li, patch) => updModule(i, { lessons: modules[i].lessons.map((l, k) => (k === li ? { ...l, ...patch } : l)) });
 
   const save = (status) => {
-    if (!form.title.trim()) { setError('Course title is required.'); return; }
-    const mods = modules.filter((m) => m.title.trim()).map((m, i) => ({
-      id: i + 1,
-      title: m.title.trim(),
-      lessons: m.lessons.filter((l) => l.title.trim()).map((l, k) => ({
-        id: `${i + 1}.${k + 1}`, title: l.title.trim(), type: l.type, duration: l.type === 'video' ? '10:00' : l.type === 'pdf' ? '5 pages' : '15 min', url: '', published: true,
-      })),
-    }));
-    // TODO: POST /api/trainer/courses
-    add('courses', {
-      ...form, title: form.title.trim(), price: Number(form.price) || 0, status, students: 0, rating: '—', completion: 0, modules: mods,
+    if (form.title.trim().length < 3) { setError('Course title must be at least 3 characters.'); return; }
+    if (Number.isNaN(Number(form.price)) || Number(form.price) < 0) { setError('Price must be 0 or more.'); return; }
+    if (!modules.some((m) => m.title.trim())) { setError('Add at least one module with a title.'); return; }
+    const used = new Set(modules.map((m) => m.id).filter(Boolean));
+    let nextModId = Math.max(0, ...used) + 1;
+    const mods = modules.filter((m) => m.title.trim()).map((m) => {
+      const modId = m.id ?? nextModId++;
+      return {
+        ...m,
+        id: modId,
+        title: m.title.trim(),
+        lessons: m.lessons.filter((l) => l.title.trim()).map((l, k) => ({
+          duration: l.type === 'video' ? '10:00' : l.type === 'pdf' ? '5 pages' : '15 min', url: '', published: true,
+          ...l, id: l.id ?? `${modId}.${Date.now().toString(36)}${k}`, title: l.title.trim(),
+        })),
+      };
     });
-    setToast(status === 'Published' ? 'Course published' : 'Draft saved');
+    const data = { ...form, title: form.title.trim(), price: Number(form.price) || 0, status, modules: mods };
+    if (editing) update('courses', editing.id, data);
+    else add('courses', { ...data, students: 0, rating: '—', completion: 0 });
+    setToast(editing ? 'Course updated' : status === 'Published' ? 'Course published' : 'Draft saved');
     setTimeout(() => navigate('/trainer/my-courses'), 700);
   };
 
   return (
     <>
-      <PageHead title="Create Course" subtitle="Add course details and an outline. You can refine modules and lessons later.">
+      <PageHead title={editing ? `Edit Course` : 'Create Course'} subtitle={editing ? `Editing “${editing.title}” – changes are saved to this browser` : 'Add course details and an outline. You can refine modules and lessons later.'}>
         <button className="btn" onClick={() => save('Draft')}>Save draft</button>
         <button className="btn primary" onClick={() => save('Published')}>Publish</button>
       </PageHead>

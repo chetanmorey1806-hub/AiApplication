@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Play, CheckCircle2, XCircle, RotateCcw, Send, Loader2, History, Terminal, FileCode } from 'lucide-react';
-import { PageHead } from '../../components/ui.jsx';
-import CodeEditor from '../../components/student/CodeEditor.jsx';
+import { PageHead } from '../../components/common/ui.jsx';
+import CodeEditor from '../../components/forms/CodeEditor.jsx';
 import { useStudent } from '../../context/StudentStore.jsx';
 import { pythonExercises } from '../../data/studentData.js';
-import { sampleCSV } from '../../utils/csv.js';
-import { runPython, warmUpPython, onPythonStatus } from '../../utils/pythonRunner.js';
+import { sampleCSV } from '../../modules/data-analyzer/csv.js';
+import { runPython, warmUpPython, onPythonStatus } from '../../services/pythonRunner.js';
 
 const playground = { id: 'play', title: 'Free Playground', level: 'Any', prompt: 'Write any Python code. pandas, numpy and the file sales.csv are available.',
   starter: '# Free playground – try anything!\nimport numpy as np\n\nnums = np.array([12, 45, 7, 30])\nprint("Mean:", nums.mean())\nprint("Max:", nums.max())\n', tests: [] };

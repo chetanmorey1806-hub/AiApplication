@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Megaphone } from 'lucide-react';
-import { PageHead } from '../../components/ui.jsx';
+import { PageHead } from '../../components/common/ui.jsx';
 import { batches } from '../../data/mock.js';
 
 export default function Announcements() {
@@ -11,7 +11,6 @@ export default function Announcements() {
 
   const post = (e) => {
     e.preventDefault();
-    // TODO: POST /api/announcements → creates notifications for each student in batch
     setItems([{ id: Date.now(), ...form, at: new Date().toISOString().slice(0, 10) }, ...items]);
     setForm({ ...form, title: '', body: '' });
   };

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarClock, Pencil, Plus, Trash2 } from 'lucide-react';
-import { PageHead, Modal, StatusBadge, Progress, Toast } from '../../components/ui.jsx';
+import { PageHead, Modal, StatusBadge, Progress, Toast } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
 
 const TODAY = '2026-12-11';

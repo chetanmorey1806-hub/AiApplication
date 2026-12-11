@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Check, GripVertical, Pencil, PlayCircle, Plus, Trash2, X } from 'lucide-react';
-import { PageHead, Toast } from '../../components/ui.jsx';
+import { PageHead, Toast } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
 
 export function CoursePicker({ value, onChange }) {

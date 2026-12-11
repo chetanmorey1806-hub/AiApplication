@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, CheckCircle2, Clock, Download, Layers, Pencil, Plus, Star, Trash2 } from 'lucide-react';
-import { LevelBadge, StatusBadge, Toast } from '../../components/ui.jsx';
-import { AStat, DataTable, FormModal, Filter, Search, Switch, exportCsv, money } from '../../components/admin.jsx';
+import { LevelBadge, StatusBadge, Toast } from '../../components/common/ui.jsx';
+import { AStat, DataTable, FormModal, Filter, Search, Switch, exportCsv, money } from '../../components/common/DataKit.jsx';
 import { useAdmin } from '../../context/AdminStore.jsx';
 
 const STATUSES = ['Published', 'Pending Review', 'Draft'];

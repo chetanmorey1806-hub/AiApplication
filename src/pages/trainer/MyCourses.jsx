@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Layers, PlayCircle, Star, Trash2, Users } from 'lucide-react';
-import { PageHead, LevelBadge, StatusBadge, Progress, Toast } from '../../components/ui.jsx';
+import { Eye, EyeOff, Layers, Pencil, PlayCircle, Star, Trash2, Users } from 'lucide-react';
+import { PageHead, LevelBadge, StatusBadge, Progress, Toast } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
 
 export default function MyCourses() {
@@ -58,6 +58,7 @@ export default function MyCourses() {
                 <Progress value={c.completion} />
               </div>
               <div className="row wrap">
+                <button className="btn sm" onClick={() => navigate(`/trainer/courses/${c.id}/edit`)}><Pencil size={14} /> Edit</button>
                 <button className="btn sm" onClick={() => navigate('/trainer/modules', { state: { courseId: c.id } })}><Layers size={14} /> Modules</button>
                 <button className="btn sm" onClick={() => navigate('/trainer/lessons', { state: { courseId: c.id } })}><PlayCircle size={14} /> Lessons</button>
                 <button className="btn sm" onClick={() => togglePublish(c)}>{c.status === 'Published' ? <><EyeOff size={14} /> Unpublish</> : <><Eye size={14} /> Publish</>}</button>

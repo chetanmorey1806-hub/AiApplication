@@ -4,7 +4,7 @@ import {
 } from '../data/trainerMock.js';
 
 // Client-side store for the trainer panel, persisted to localStorage.
-// TODO: swap each setter for the matching /api/trainer/* call once the backend exists.
+// To add a backend later, replace these setters with service calls.
 const KEY = 'dm_trainer_store_v1';
 const seed = {
   courses: seedCourses, batches: seedBatches, students: seedStudents, assignments: seedAssignments,

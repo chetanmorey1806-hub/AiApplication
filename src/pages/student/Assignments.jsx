@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CalendarClock, Upload, MessageSquare, CheckCircle2, Clock, AlertTriangle, FileText } from 'lucide-react';
-import { PageHead, StatCard, Modal, Toast } from '../../components/ui.jsx';
+import { PageHead, StatCard, Modal, Toast } from '../../components/common/ui.jsx';
 import { useStudent } from '../../context/StudentStore.jsx';
 import { studentCourses } from '../../data/studentData.js';
 

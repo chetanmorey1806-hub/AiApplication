@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { RadialBarChart, RadialBar, PolarAngleAxis, ResponsiveContainer } from 'recharts';
 import { ChevronLeft, ChevronRight, PlusSquare } from 'lucide-react';
-import { Kpi, Segments, LevelBadge } from '../../components/ui.jsx';
+import { Kpi, Segments, LevelBadge } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { sessions } from '../../data/trainerMock.js';

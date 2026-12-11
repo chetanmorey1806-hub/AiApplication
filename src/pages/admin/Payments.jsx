@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { IndianRupee, CheckCircle2, Clock, RotateCcw, Download } from 'lucide-react';
-import { Modal, StatusBadge, Toast } from '../../components/ui.jsx';
-import { AStat, DataTable, Filter, Person, Search, exportCsv, money, moneyShort } from '../../components/admin.jsx';
+import { Modal, StatusBadge, Toast } from '../../components/common/ui.jsx';
+import { AStat, DataTable, Filter, Person, Search, exportCsv, money, moneyShort } from '../../components/common/DataKit.jsx';
 import { useAdmin } from '../../context/AdminStore.jsx';
 
 const statusClass = { Completed: 'green', Pending: 'yellow', Failed: 'red', Refunded: 'purple' };

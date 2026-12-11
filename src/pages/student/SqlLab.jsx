@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, CheckCircle2, XCircle, RotateCcw, Send, Table2, ChevronDown, Database, History } from 'lucide-react';
-import { PageHead } from '../../components/ui.jsx';
-import CodeEditor from '../../components/student/CodeEditor.jsx';
+import { PageHead } from '../../components/common/ui.jsx';
+import CodeEditor from '../../components/forms/CodeEditor.jsx';
 import { useStudent } from '../../context/StudentStore.jsx';
 import { sqlExercises } from '../../data/studentData.js';
-import { freshDb, runQuery, schemaOf, checkAnswer } from '../../utils/sqlRunner.js';
+import { freshDb, runQuery, schemaOf, checkAnswer } from '../../services/sqlRunner.js';
 
 const playground = { id: 'play', title: 'Free Query Editor', level: 'Any', prompt: 'Run any SQL on the sample database (SQLite dialect). Changes stay until you reset the database.',
   starter: 'SELECT c.city, COUNT(*) AS orders, SUM(o.amount) AS revenue\nFROM orders o\nJOIN customers c ON c.customer_id = o.customer_id\nGROUP BY c.city\nORDER BY revenue DESC;' };

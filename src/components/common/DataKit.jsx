@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Modal } from './ui.jsx';
-import { initials } from '../utils/format.js';
+import { initials } from '../../utils/format.js';
 
 export const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 export const moneyShort = (n) => (n >= 1e5 ? `₹${(n / 1e5).toFixed(n >= 1e6 ? 1 : 2)}L` : n >= 1e3 ? `₹${(n / 1e3).toFixed(1)}k` : money(n));
