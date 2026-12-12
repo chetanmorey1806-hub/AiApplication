@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, CheckCircle2, XCircle, RotateCcw, Send, Table2, ChevronDown, Database, History } from 'lucide-react';
 import { PageHead } from '../../components/common/ui.jsx';
+import ErrorHelp from '../../modules/coding/ErrorHelp.jsx';
 import CodeEditor from '../../components/forms/CodeEditor.jsx';
 import { useStudent } from '../../context/StudentStore.jsx';
 import { sqlExercises } from '../../data/studentData.js';
@@ -137,7 +138,7 @@ export default function SqlLab() {
           </div>
           <div className="console" style={{ padding: last ? 0 : 14 }}>
             {!out && <span className="muted">Run a query to see results…</span>}
-            {out?.error && <span style={{ color: 'var(--danger)' }}>Error: {out.error}</span>}
+            {out?.error && <><span style={{ color: 'var(--danger)' }}>Error: {out.error}</span><ErrorHelp error={out.error} /></>}
             {last && <ResultTable res={last} />}
             {out && !out.error && !last && <span style={{ color: 'var(--success)' }}>Query executed successfully. {out.changes} row(s) affected.</span>}
           </div>

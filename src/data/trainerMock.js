@@ -48,7 +48,7 @@ export const seedAssignments = [
 ];
 
 export const seedSubmissions = [
-  { id: 1, studentId: 1, assignmentId: 1, submitted: '2026-12-09', file: 'pivot_aarav.xlsx', status: 'Pending' },
+  { id: 1, studentId: 13, assignmentId: 1, submitted: '2026-12-09', file: 'pivot_kartik.xlsx', status: 'Pending' },
   { id: 2, studentId: 2, assignmentId: 3, submitted: '2026-12-10', file: 'cleaning_sneha.ipynb', status: 'Pending' },
   { id: 3, studentId: 5, assignmentId: 2, submitted: '2026-12-08', file: 'joins_rohan.sql', status: 'Pending' },
   { id: 4, studentId: 9, assignmentId: 1, submitted: '2026-12-07', file: 'pivot_sid.xlsx', status: 'Reviewed', score: 17, feedback: 'Good use of slicers.' },

@@ -5,15 +5,16 @@ import { EmptyState } from '../../components/common/Feedback.jsx';
 import { useStudent } from '../../context/StudentStore.jsx';
 import { quizzes as baseQuizzes } from '../../data/mock.js';
 import { aiTopics } from '../../modules/ai-learning/topics.js';
+import { useShared } from '../../services/sharedContent.js';
 import { analyticsTopics } from '../../modules/data-analytics/topics.js';
 
-// Module exams are generated from the topic practice banks (2 questions per topic).
-const exam = (id, title, course, topics, duration) => ({ id, title, course, type: 'Module Exam', duration, questions: topics.flatMap((t) => t.practice.slice(0, 2)) });
-const quizzes = [
+// Module exams are generated from the topic practice banks.
+const exam = (id, title, course, topics, duration, per) => ({ id, title, course, type: 'Module Exam', duration, questions: topics.flatMap((t) => t.practice.slice(0, per).map((q) => ({ ...q, topicId: t.id }))) });
+const builtIn = [
   ...baseQuizzes,
-  exam('ai-exam', 'AI Fundamentals – Module Exam', 'AI Learning', aiTopics, 20),
-  exam('da-exam', 'Data Analytics – Module Exam', 'Data Analytics', analyticsTopics, 20),
-  ...analyticsTopics.slice(0, 4).map((t) => ({ id: `t-${t.id}`, title: `${t.title} – Topic Test`, course: t.title, type: 'Topic Test', duration: 4, questions: t.practice })),
+  exam('ai-exam', 'AI Fundamentals – Module Exam', 'AI Learning', aiTopics, 20, 1),
+  exam('da-exam', 'Data Analytics – Module Exam', 'Data Analytics', analyticsTopics, 20, 2),
+  ...analyticsTopics.slice(0, 4).map((t) => ({ id: `t-${t.id}`, title: `${t.title} – Topic Test`, course: t.title, type: 'Topic Test', duration: 4, questions: t.practice.map((q) => ({ ...q, topicId: t.id })) })),
 ];
 
 function QuizRunner({ quiz, onExit }) {
@@ -37,6 +38,7 @@ function QuizRunner({ quiz, onExit }) {
   useEffect(() => {
     if (submitted && !recorded.current) {
       recorded.current = true;
+      st.recordAnswers(quiz.questions.map((x, i) => ({ topicId: x.topicId, ok: answers[i] === x.answer })));
       st.recordQuiz({ quizId: quiz.id, title: quiz.title, score, total: quiz.questions.length });
     }
   }, [submitted]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -91,6 +93,8 @@ function QuizRunner({ quiz, onExit }) {
 
 export default function Quizzes() {
   const st = useStudent();
+  const { quizzes: fromTrainers } = useShared();
+  const quizzes = [...fromTrainers.filter((x) => x.status === 'Approved'), ...builtIn];
   const [active, setActive] = useState(null);
   const [q, setQ] = useState('');
   const [type, setType] = useState('all');

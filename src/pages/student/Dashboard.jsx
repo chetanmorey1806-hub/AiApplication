@@ -1,16 +1,19 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { ChartCard, TrendArea } from '../../components/charts/Charts.jsx';
 import { BookOpen, Target, Flame, Award, PlayCircle, Sparkles, ArrowRight, Terminal, Database, FileSpreadsheet, ClipboardCheck, CalendarClock } from 'lucide-react';
-import { StatCard, chartTooltip } from '../../components/common/ui.jsx';
+import { StatCard } from '../../components/common/ui.jsx';
 import { CourseThumb } from '../../modules/courses/CourseCard.jsx';
 import { useStudent } from '../../context/StudentStore.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { studentCourses } from '../../data/studentData.js';
-import { certificates } from '../../data/mock.js';
+import { certificatesOf } from '../../modules/certificates.js';
 import { aiTopics } from '../../modules/ai-learning/topics.js';
 import { analyticsTopics } from '../../modules/data-analytics/topics.js';
 import { exercises } from '../../modules/data-analytics/exercises.js';
-import { Brain, BarChart3, Dumbbell } from 'lucide-react';
+import { Brain, BarChart3, Dumbbell, Layers, Trophy, Wand2, Megaphone } from 'lucide-react';
+import { weakTopics } from '../../modules/assessment/skills.js';
+import { useAssignments, useClassUpdates } from '../../modules/submissions/useClasswork.js';
+import { xpOf } from '../../modules/gamification/progress.js';
 
 const dayName = (iso) => new Date(iso + 'T00:00').toLocaleDateString('en', { weekday: 'short' });
 
@@ -18,11 +21,15 @@ export default function StudentDashboard() {
   const { user } = useAuth();
   const st = useStudent();
   const navigate = useNavigate();
+  const { assignments } = useAssignments();
+  const { announcements } = useClassUpdates();
+  const xp = xpOf(st);
+  const weak = weakTopics(st.mastery).slice(0, 3);
   const enrolled = studentCourses.filter((c) => st.isEnrolled(c.id));
   const inProgress = enrolled.filter((c) => st.progressOf(c) < 100);
   const avg = enrolled.length ? Math.round(enrolled.reduce((s, c) => s + st.progressOf(c), 0) / enrolled.length) : 0;
   const recommended = studentCourses.filter((c) => !st.isEnrolled(c.id)).slice(0, 3);
-  const upcoming = st.assignments.filter((a) => a.status === 'pending').sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3);
+  const upcoming = assignments.filter((a) => a.status === 'pending').sort((a, b) => a.due.localeCompare(b.due)).slice(0, 3);
   const resume = inProgress[0];
   const doneSet = new Set(st.topicsDone || []);
   const tracks = [
@@ -39,7 +46,7 @@ export default function StudentDashboard() {
           <div>
             <p style={{ opacity: .8 }}>Welcome back,</p>
             <h2 style={{ fontSize: 28, margin: '4px 0 8px' }}>{user.name.split(' ')[0]} 👋</h2>
-            <p style={{ opacity: .85 }}>You're on a {st.streak}-day streak. {resume ? `Pick up where you left off in ${resume.title}.` : 'Explore a new course today.'}</p>
+            <p style={{ opacity: .85 }}>{st.streak ? `You're on a ${st.streak}-day streak. ` : ''}{resume ? `Pick up where you left off in ${resume.title}.` : 'Explore a new course today.'}</p>
           </div>
           <div className="row wrap">
             {resume && <button className="btn" style={{ background: '#fff', color: '#4c1d95', border: 'none' }} onClick={() => navigate(`/student/lessons/${st.nextLessonOf(resume).id}`)}><PlayCircle size={16} /> Resume learning</button>}
@@ -52,7 +59,20 @@ export default function StudentDashboard() {
         <StatCard label="Enrolled Courses" value={enrolled.length} icon={BookOpen} hint={`${inProgress.length} in progress`} />
         <StatCard label="Overall Progress" value={`${avg}%`} icon={Target} progress={avg} />
         <StatCard label="Learning Streak" value={`${st.streak} days`} icon={Flame} hint={`${st.todayMinutes} min today`} />
-        <StatCard label="Certificates" value={certificates.length} icon={Award} hint="View & download" />
+        <StatCard label="Certificates" value={certificatesOf(user).length} icon={Award} hint="View & download" />
+      </div>
+
+      <div className="grid g-2 mt">
+        <Link to="/student/achievements" className="card hover-lift" style={{ display: 'block' }}>
+          <div className="row between"><span className="row" style={{ gap: 8 }}><Trophy size={18} /> <b>Level {xp.level}</b></span><span className="muted small">{xp.xp} XP</span></div>
+          <div className="progress" style={{ marginTop: 10 }}><span style={{ width: `${xp.pct}%` }} /></div>
+          <div className="muted small" style={{ marginTop: 6 }}>{xp.to - xp.xp} XP to level {xp.level + 1}</div>
+        </Link>
+        <div className="card">
+          <div className="row between"><b>{st.counters.assessment || weak.length ? 'Topics to review' : 'Find your level'}</b><Link to="/student/skills" className="muted small">Skills →</Link></div>
+          {weak.length ? <div className="chips mt-3">{weak.map((w) => <Link key={w.topic.id} to={w.topic.path} className="badge yellow">{w.topic.title} · {w.pct}%</Link>)}</div>
+            : <p className="muted small mt-3">{st.counters.assessment ? 'No weak topics right now.' : 'Take a short assessment to see your strong and weak topics.'}</p>}
+        </div>
       </div>
 
       <div className="grid g-3 mt">
@@ -86,18 +106,9 @@ export default function StudentDashboard() {
       </div>
 
       <div className="grid g-main mt">
-        <div className="card">
-          <div className="card-head"><h3>This Week's Activity</h3><span className="muted small">minutes / day</span></div>
-          <ResponsiveContainer width="100%" height={220}>
-            <AreaChart data={activity}>
-              <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#a855f7" stopOpacity={0.55} /><stop offset="100%" stopColor="#a855f7" stopOpacity={0} /></linearGradient></defs>
-              <XAxis dataKey="day" stroke="#a69dcc" fontSize={12} tickLine={false} axisLine={false} />
-              <YAxis stroke="#a69dcc" fontSize={12} tickLine={false} axisLine={false} width={30} />
-              <Tooltip {...chartTooltip} />
-              <Area type="monotone" dataKey="minutes" stroke="#a855f7" strokeWidth={2.5} fill="url(#sg)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+        <ChartCard title="This Week's Activity" extra={<span className="muted small">minutes / day</span>}>
+          <TrendArea data={activity} x="day" y="minutes" />
+        </ChartCard>
         <div className="card">
           <div className="card-head"><h3>Upcoming Assignments</h3><Link to="/student/assignments" className="muted small">All →</Link></div>
           <div className="list">
@@ -112,11 +123,25 @@ export default function StudentDashboard() {
         </div>
       </div>
 
+      {announcements.length > 0 && (
+        <div className="card mt">
+          <div className="card-head"><h3>Announcements</h3><span className="muted small">from your trainer</span></div>
+          <div className="list">
+            {announcements.slice(0, 3).map((a) => (
+              <div key={a.key ?? a.id} className="list-item" style={{ alignItems: 'flex-start' }}>
+                <Megaphone size={18} color="var(--primary)" style={{ flexShrink: 0 }} />
+                <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}><b className="small">{a.title}</b><p className="small" style={{ margin: '4px 0' }}>{a.body}</p><span className="muted small">{a.at}</span></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="grid g-2 mt">
         <div className="card">
           <div className="card-head"><h3>Practice Zone</h3></div>
           <div className="grid g-2">
-            {[[Terminal, 'Python Lab', '/student/python-lab'], [Database, 'SQL Lab', '/student/sql-lab'], [FileSpreadsheet, 'Data Analyzer', '/student/data-analyzer'], [ClipboardCheck, 'Quiz Center', '/student/quizzes']].map(([I, t, to]) => (
+            {[[Wand2, 'Prompt Playground', '/student/prompt-lab'], [FileSpreadsheet, 'Data Analytics Lab', '/student/data-analyzer'], [Terminal, 'Code Playground', '/student/code-playground'], [Database, 'SQL Practice', '/student/sql-practice'], [ClipboardCheck, 'Daily challenge', '/student/challenges'], [Layers, 'Flashcards', '/student/study-tools']].map(([I, t, to]) => (
               <Link key={t} to={to} className="list-item"><I size={18} color="var(--primary)" /><b className="small" style={{ flex: 1 }}>{t}</b><ArrowRight size={15} className="muted" /></Link>
             ))}
           </div>

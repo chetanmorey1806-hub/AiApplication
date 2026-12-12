@@ -5,11 +5,13 @@ import {
   LayoutDashboard, BookOpen, Bot, FileSpreadsheet, Code2, ClipboardCheck, FolderKanban, Award, LineChart,
   Users, PlusSquare, Inbox, ShieldCheck, CreditCard, BarChart3, Settings, LogOut, Bell, Search, Brain, Layers, UserCheck,
   PlayCircle, UsersRound, FileText, ListChecks, GitPullRequest, UserCircle,
-  GraduationCap, Presentation, FolderTree, ClipboardList, Wallet, PanelLeftClose, PanelLeftOpen, HelpCircle, Menu, X, Megaphone, CheckCheck,
+  GraduationCap, Presentation, Sparkles, Route, Trophy, TriangleAlert, Wand2, Activity, FolderTree, ClipboardList, Wallet, PanelLeftClose, PanelLeftOpen, HelpCircle, Menu, X, Megaphone, CheckCheck,
 } from 'lucide-react';
-import { ErrorBoundary, Loader, PageTransition, ThemeToggle } from '../common/Feedback.jsx';
+import { EmptyState, ErrorBoundary, Loader, PageTransition, ThemeToggle } from '../common/Feedback.jsx';
 import { useTheme } from '../../context/ThemeContext.jsx';
 import { storage } from '../../services/storage.js';
+import { logVisit } from '../../services/usage.js';
+import { platform } from '../../services/platform.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { initials } from '../../utils/format.js';
 import useTableCards from '../../hooks/useTableCards.js';
@@ -23,6 +25,8 @@ const menus = {
     { to: '/trainer/create-course', label: 'Create Course', icon: PlusSquare },
     { to: '/trainer/modules', label: 'Modules', icon: Layers },
     { to: '/trainer/lessons', label: 'Lessons', icon: PlayCircle },
+    { to: '/trainer/ai-modules', label: 'AI Modules', icon: Sparkles },
+    { to: '/trainer/roadmaps', label: 'Roadmaps', icon: Route },
     { section: 'Learners' },
     { to: '/trainer/students', label: 'Students', icon: Users },
     { to: '/trainer/batches', label: 'Batches', icon: UsersRound },
@@ -30,9 +34,12 @@ const menus = {
     { to: '/trainer/assignments', label: 'Assignments', icon: FileText },
     { to: '/trainer/submissions', label: 'Assignment Review', icon: Inbox },
     { to: '/trainer/quiz-management', label: 'Quiz Management', icon: ListChecks },
+    { to: '/trainer/question-generator', label: 'Question Generator', icon: Wand2 },
+    { to: '/trainer/challenges', label: 'Weekly Challenges', icon: Trophy },
     { to: '/trainer/project-reviews', label: 'Project Evaluation', icon: GitPullRequest },
     { to: '/trainer/announcements', label: 'Announcements', icon: Megaphone },
     { section: 'Insights' },
+    { to: '/trainer/weak-topics', label: 'Weak Topics', icon: TriangleAlert },
     { to: '/trainer/reports', label: 'Progress Reports', icon: BarChart3 },
     { to: '/trainer/profile', label: 'Profile', icon: UserCircle },
   ],
@@ -49,6 +56,7 @@ const menus = {
     { to: '/admin/categories', label: 'Categories', icon: FolderTree },
     { to: '/admin/modules', label: 'Modules', icon: Layers },
     { to: '/admin/lessons', label: 'Lessons', icon: PlayCircle },
+    { to: '/admin/ai-content', label: 'AI Content', icon: Sparkles },
     { to: '/admin/batches', label: 'Batches', icon: UsersRound },
     { to: '/admin/enrollments', label: 'Enrollments', icon: UserCheck },
     { section: 'Assessment' },
@@ -60,6 +68,7 @@ const menus = {
     { to: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
     { to: '/admin/payments', label: 'Payments', icon: Wallet },
     { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
+    { to: '/admin/usage', label: 'Usage Analytics', icon: Activity },
     { section: 'System' },
     { to: '/admin/settings', label: 'Settings', icon: Settings },
   ],
@@ -98,7 +107,7 @@ export default function DashboardLayout() {
   useEffect(() => { storage.set(`sidebar_collapsed_${user.role}`, collapsed); }, [collapsed, user.role]);
   useEffect(() => { storage.set(`notifications_${user.role}`, notes); }, [notes, user.role]);
   // Close the drawer after navigating, and lock page scroll while it is open.
-  useEffect(() => { setMenuOpen(false); setBellOpen(false); window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { setMenuOpen(false); setBellOpen(false); window.scrollTo(0, 0); logVisit(pathname); }, [pathname]);
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
     const onKey = (e) => e.key === 'Escape' && (setMenuOpen(false), setBellOpen(false));
@@ -226,7 +235,7 @@ export default function DashboardLayout() {
         <main className="content">
           <ErrorBoundary resetKey={pathname}>
             <AnimatePresence mode="wait">
-              <PageTransition key={pathname} id={pathname}><Suspense fallback={<Loader />}><Outlet /></Suspense></PageTransition>
+              <PageTransition key={pathname} id={pathname}>{!admin && platform().maintenance ? <div className="card"><EmptyState title="Maintenance in progress" text="The admin has paused the platform. Please come back later." /></div> : <Suspense fallback={<Loader />}><Outlet /></Suspense>}</PageTransition>
             </AnimatePresence>
           </ErrorBoundary>
         </main>

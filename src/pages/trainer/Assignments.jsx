@@ -3,13 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import { CalendarClock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { PageHead, Modal, StatusBadge, Progress, Toast } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
+import { useTrainerSubmissions } from '../../modules/submissions/useClasswork.js';
+import { todayIso } from '../../modules/assignments/assignments.jsx';
 
-const TODAY = '2026-12-11';
 const blank = { title: '', desc: '', courseId: '', batchId: '', due: '', marks: 20, status: 'Published' };
 
 export default function Assignments() {
   const navigate = useNavigate();
-  const { assignments, submissions, courses, batches, course, batch, add, update, remove } = useTrainer();
+  const { submissions } = useTrainerSubmissions();
+  const TODAY = todayIso();
+  const { assignments, courses, batches, course, batch, add, update, remove } = useTrainer();
   const [tab, setTab] = useState('All');
   const [form, setForm] = useState(null);
   const [toast, setToast] = useState('');

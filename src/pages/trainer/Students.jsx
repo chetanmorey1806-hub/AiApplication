@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { Download, Mail } from 'lucide-react';
 import { PageHead, Progress, StatusBadge, Modal, Kpi, Toast } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
+import { useTrainerSubmissions } from '../../modules/submissions/useClasswork.js';
 import { initials } from '../../utils/format.js';
 
 const scoreColor = (s) => (s >= 75 ? 'green' : s >= 60 ? 'yellow' : 'red');
 
 export default function Students() {
-  const { students, batches, batch, submissions, assignment, update } = useTrainer();
+  const { students, batches, batch, update } = useTrainer();
+  const { submissions } = useTrainerSubmissions();
   const [q, setQ] = useState('');
   const [batchId, setBatchId] = useState('all');
   const [sort, setSort] = useState('name');
@@ -89,7 +91,7 @@ export default function Students() {
                 <b className="small">Submissions</b>
                 <div className="list" style={{ marginTop: 8 }}>
                   {subs.map((x) => (
-                    <div key={x.id} className="list-item small"><span style={{ flex: 1 }}>{assignment(x.assignmentId)?.title}</span><StatusBadge status={x.status} />{x.score != null && <b>{x.score}</b>}</div>
+                    <div key={x.id} className="list-item small"><span style={{ flex: 1 }}>{x.title ?? 'Deleted assignment'}</span><StatusBadge status={x.status} />{x.score != null && <b>{x.score}</b>}</div>
                   ))}
                   {!subs.length && <span className="muted small">No submissions yet.</span>}
                 </div>

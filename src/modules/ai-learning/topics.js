@@ -1,7 +1,9 @@
+import { advancedTopics } from './topicsAdvanced.js';
+import { topicExtras } from './topicExtras.js';
 // AI Learning module content: theory, examples, learning objectives and practice questions.
 // Each practice question: { q, options, answer (index), explain }.
 
-export const aiTopics = [
+const coreTopics = [
   {
     id: 'intro-ai',
     title: 'Introduction to AI',
@@ -434,3 +436,22 @@ export const aiTopics = [
     ],
   },
 ];
+
+// Spread the correct answers over all option positions so they can't be guessed from a pattern.
+const rotate = (q, by) => {
+  const n = q.options.length;
+  const k = by % n;
+  return { ...q, options: q.options.map((_, i) => q.options[(i + k) % n]), answer: (q.answer - k + n) % n };
+};
+
+// Learning order of the full AI curriculum.
+const order = [
+  'intro-ai', 'machine-learning', 'deep-learning', 'generative-ai', 'llm-fundamentals', 'prompt-engineering', 'context-engineering',
+  'ai-tools', 'ai-content-creation', 'ai-research-verification', 'ai-data-analysis', 'ai-coding', 'ai-image-generation',
+  'ai-ethics-privacy', 'responsible-ai', 'nlp', 'computer-vision', 'rag', 'ai-agents', 'ai-automation',
+];
+const all = [...coreTopics, ...advancedTopics];
+export const aiTopics = order.map((id, ti) => {
+  const topic = all.find((t) => t.id === id);
+  return { ...topic, ...topicExtras[id], practice: topic.practice.map((q, qi) => rotate(q, ti + qi * 2)) };
+});

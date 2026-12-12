@@ -14,7 +14,7 @@ export function fromMatrix(matrix) {
   const nonEmpty = matrix.filter((r) => Array.isArray(r) && r.some((c) => String(c ?? '').trim() !== ''));
   if (nonEmpty.length < 1) throw new Error('The file has no data.');
   const [header, ...body] = nonEmpty;
-  const width = Math.max(header.length, ...body.map((r) => r.length));
+  const width = body.reduce((w, r) => Math.max(w, r.length), header.length);
   const seen = {};
   const columns = Array.from({ length: width }, (_, i) => {
     let name = String(header[i] ?? '').trim() || `Column ${i + 1}`;
@@ -94,6 +94,9 @@ export function applyView(rows, { search = '', filters = [], sort = null, column
   return out;
 }
 
+/** Running numbers such as order_id are numeric but meaningless in totals and correlations. */
+export const isId = (s, n) => /(^|_|\s)(id|no|number)$/i.test(s.name) && s.unique > n * 0.9;
+
 /** Group rows by xCol and aggregate yCol. agg: sum | avg | count | min | max */
 export function aggregate(columns, rows, xCol, yCol, agg, limit = 15) {
   const xi = columns.indexOf(xCol); const yi = columns.indexOf(yCol);
@@ -108,12 +111,13 @@ export function aggregate(columns, rows, xCol, yCol, agg, limit = 15) {
     sum: (a) => a.reduce((s, x) => s + x, 0),
     avg: (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0),
     count: (a) => a.length,
-    min: (a) => (a.length ? Math.min(...a) : 0),
-    max: (a) => (a.length ? Math.max(...a) : 0),
+    min: (a) => a.reduce((m, x) => Math.min(m, x), a[0] ?? 0),
+    max: (a) => a.reduce((m, x) => Math.max(m, x), a[0] ?? 0),
   }[agg];
   let data = [...groups.entries()].map(([name, vals]) => ({ name, value: Math.round(reduce(vals) * 100) / 100 }));
   const numericX = data.every((d) => d.name === '(blank)' || num(d.name) !== null);
-  data = numericX ? data.sort((a, b) => num(a.name) - num(b.name)) : data.sort((a, b) => b.value - a.value);
+  const dates = data.length <= limit && data.every((d) => d.name === '(blank)' || /^\d{4}-\d{2}(-\d{2})?$/.test(d.name));
+  data = dates ? data.sort((a, b) => a.name.localeCompare(b.name)) : numericX ? data.sort((a, b) => num(a.name) - num(b.name)) : data.sort((a, b) => b.value - a.value);
   return { data: data.slice(0, limit), truncated: data.length > limit, groups: data.length };
 }
 
@@ -164,7 +168,7 @@ export function insightsFor(stats, rowCount) {
   out.push(missing.length
     ? `${missing.length} column(s) have missing values; the most is "${missing[0].name}" with ${missing[0].missing} of ${rowCount} rows (${Math.round((missing[0].missing / rowCount) * 100)}%).`
     : 'No missing values were found.');
-  stats.filter((s) => s.type === 'numeric').slice(0, 4).forEach((s) => {
+  stats.filter((s) => s.type === 'numeric' && !isId(s, rowCount)).slice(0, 4).forEach((s) => {
     const skew = s.mean > s.median * 1.25 ? ' The mean is well above the median, so a few large values pull the average up.' : '';
     out.push(`"${s.name}" ranges from ${fmt(s.min)} to ${fmt(s.max)} with an average of ${fmt(s.mean)} (total ${fmt(s.sum)}).${skew}`);
   });

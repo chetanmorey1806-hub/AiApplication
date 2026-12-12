@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { AuthShell } from '../../components/layout/PublicShell.jsx';
+import { platform } from '../../services/platform.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { passwordScore, strongPasswordError, validate, rules } from '../../utils/validation.js';
 
@@ -27,6 +28,7 @@ export default function Register() {
       confirm: [(v, all) => (v !== all.password ? 'Passwords do not match' : null)],
       terms: [(v) => (v ? null : 'Please accept the terms')],
     });
+    if (!platform().registrations) er.form = 'New registrations are closed right now. Please contact the admin.';
     setErrors(er);
     if (Object.keys(er).length) return;
     setBusy(true);

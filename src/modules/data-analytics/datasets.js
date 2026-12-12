@@ -1,5 +1,6 @@
 // Sample datasets used by the Data Analytics module, the Data Analyzer and the practice labs.
 // They intentionally contain a few blanks and inconsistencies for cleaning practice.
+import { generatedDatasets } from './generated.js';
 import { sampleCSV } from '../data-analyzer/csv.js';
 
 export const datasets = [
@@ -74,7 +75,8 @@ C010,Neha Pawar,neha@example.com,Pune,2026-03-27,Premium,1499`,
   },
 ];
 
-export const datasetById = (id) => datasets.find((d) => d.id === id);
+export const allDatasets = [...datasets, ...generatedDatasets];
+export const datasetById = (id) => allDatasets.find((d) => d.id === id);
 
 export function downloadText(filename, text, type = 'text/csv') {
   const url = URL.createObjectURL(new Blob([text], { type }));

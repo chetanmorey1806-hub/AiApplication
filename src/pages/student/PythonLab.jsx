@@ -1,29 +1,31 @@
 import { useEffect, useState } from 'react';
 import { Play, CheckCircle2, XCircle, RotateCcw, Send, Loader2, History, Terminal, FileCode } from 'lucide-react';
 import { PageHead } from '../../components/common/ui.jsx';
+import ErrorHelp from '../../modules/coding/ErrorHelp.jsx';
 import CodeEditor from '../../components/forms/CodeEditor.jsx';
 import { useStudent } from '../../context/StudentStore.jsx';
 import { pythonExercises } from '../../data/studentData.js';
 import { sampleCSV } from '../../modules/data-analyzer/csv.js';
+import { storage } from '../../services/storage.js';
 import { runPython, warmUpPython, onPythonStatus } from '../../services/pythonRunner.js';
 
 const playground = { id: 'play', title: 'Free Playground', level: 'Any', prompt: 'Write any Python code. pandas, numpy and the file sales.csv are available.',
   starter: '# Free playground – try anything!\nimport numpy as np\n\nnums = np.array([12, 45, 7, 30])\nprint("Mean:", nums.mean())\nprint("Max:", nums.max())\n', tests: [] };
 const files = { 'sales.csv': sampleCSV };
-const draftsKey = 'dm_py_drafts';
+const draftsKey = 'py_drafts';
 
 export default function PythonLab() {
   const st = useStudent();
   const all = [playground, ...pythonExercises];
   const [ex, setEx] = useState(pythonExercises[0]);
-  const [drafts, setDrafts] = useState(() => JSON.parse(localStorage.getItem(draftsKey) || '{}'));
+  const [drafts, setDrafts] = useState(() => storage.get(draftsKey, {}));
   const code = drafts[ex.id] ?? ex.starter;
   const [status, setStatus] = useState('idle');
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);
 
   useEffect(() => { warmUpPython(); return onPythonStatus(setStatus); }, []);
-  useEffect(() => { localStorage.setItem(draftsKey, JSON.stringify(drafts)); }, [drafts]);
+  useEffect(() => { storage.set(draftsKey, drafts); }, [drafts]);
 
   const setCode = (v) => setDrafts((d) => ({ ...d, [ex.id]: v }));
   const pick = (e) => { setEx(e); setResult(null); };
@@ -89,6 +91,7 @@ export default function PythonLab() {
                 {result?.stdout && <div>{result.stdout}</div>}
                 {result?.stderr && <div style={{ color: 'var(--warning)' }}>{result.stderr}</div>}
                 {result?.error && <div style={{ color: 'var(--danger)' }}>{result.error}</div>}
+                {result?.error && <ErrorHelp error={result.error} />}
                 {result && !result.stdout && !result.error && !result.stderr && <span className="muted">(no output)</span>}
               </div>
             </div>

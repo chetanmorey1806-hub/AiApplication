@@ -98,7 +98,7 @@ export default function Profile() {
           {tab === 'prefs' && (
             <div className="list" style={{ maxWidth: 520 }}>
               <h3>Learning preferences</h3>
-              <label className="field">AI Tutor & explanation language
+              <label className="field">AI Tutor and explanation language
                 <select className="input" value={st.prefs.language} onChange={(e) => st.setPrefs({ language: e.target.value })}><option value="en">English</option><option value="mr">मराठी (Marathi)</option></select>
               </label>
               <label className="field">Daily learning goal

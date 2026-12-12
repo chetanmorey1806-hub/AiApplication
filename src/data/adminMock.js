@@ -40,7 +40,7 @@ export const seedUsers = [
     const name = `${first[i % first.length]} ${last[(i * 5) % last.length]}`;
     return {
       id: ++uid, name, email: mkEmail(name), role: 'student', status: i % 13 === 4 ? 'Suspended' : 'Active', joined: dateIn2026(2, 12),
-      city: pick(cities), phone: `+91 9${int(100000000, 999999999)}`, plan: pick(['Free', 'Free', 'Pro', 'Pro', 'Premium']),
+      city: pick(cities), phone: `+91 9${int(100000000, 999999999)}`, plan: i ? pick(['Free', 'Free', 'Pro', 'Pro', 'Premium']) : (rnd(), 'Pro'), // the demo student is on Pro
     };
   }),
 ];

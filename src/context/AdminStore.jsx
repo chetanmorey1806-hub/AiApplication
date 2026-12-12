@@ -4,6 +4,8 @@ import {
   seedCertificates, seedPlans, seedPayments, seedSettings,
 } from '../data/adminMock.js';
 import { seedQuizzes } from '../data/trainerMock.js';
+import { storage } from '../services/storage.js';
+import { isRecordOf } from '../services/platform.js';
 
 // Client-side store for the admin panel, persisted to localStorage.
 // To add a backend later, replace these mutations with service calls.
@@ -14,12 +16,26 @@ const seed = {
   settings: seedSettings, quizzes: seedQuizzes,
 };
 
-const Ctx = createContext(null);
 const nextId = (list) => list.reduce((m, x) => Math.max(m, typeof x.id === 'number' ? x.id : 0), 0) + 1;
+
+// Adds accounts registered in this browser to the user list. syncedAccounts remembers them,
+// so an account the admin deleted is not added again.
+function withAccounts(state) {
+  const synced = state.syncedAccounts ?? [];
+  const fresh = storage.get('accounts_v1', []).filter((a) => !synced.includes(a.id));
+  if (!fresh.length) return state;
+  let id = nextId(state.users);
+  const rows = fresh.filter((a) => !state.users.some((u) => isRecordOf(u, a))).map((a) => ({
+    id: id++, accountId: a.id, name: a.name, email: a.email, role: a.role, status: 'Active', joined: a.createdAt, phone: a.phone || '', city: '', plan: a.role === 'student' ? 'Free' : undefined,
+  }));
+  return { ...state, users: [...rows, ...state.users], syncedAccounts: [...synced, ...fresh.map((a) => a.id)] };
+}
+
+const Ctx = createContext(null);
 
 export function AdminStoreProvider({ children }) {
   const [state, setState] = useState(() => {
-    try { return { ...seed, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return seed; }
+    try { return withAccounts({ ...seed, ...JSON.parse(localStorage.getItem(KEY)) }); } catch { return withAccounts(seed); }
   });
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(state)); }, [state]);
 
@@ -33,7 +49,7 @@ export function AdminStoreProvider({ children }) {
   }, []);
   const remove = useCallback((coll, id) => setState((s) => ({ ...s, [coll]: s[coll].filter((x) => x.id !== id) })), []);
   const setSettings = useCallback((p) => setState((s) => ({ ...s, settings: { ...s.settings, ...p } })), []);
-  const reset = useCallback(() => setState(seed), []);
+  const reset = useCallback(() => setState(withAccounts(seed)), []);
 
   const lookup = useMemo(() => {
     const byId = (coll) => { const m = new Map(state[coll].map((x) => [x.id, x])); return (id) => m.get(Number(id)); };

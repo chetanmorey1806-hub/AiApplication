@@ -1,20 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { BarChart, Bar, LineChart, Line, AreaChart, Area, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
 import {
   UploadCloud, FileSpreadsheet, Rows3, Columns3, AlertTriangle, Hash, Search, X, ChevronUp, ChevronDown, ChevronLeft, ChevronRight,
-  Download, FileText, Filter as FilterIcon, Eye, Plus, Trash2, Table2, BarChart3, ClipboardList,
+  Download, FileText, Filter as FilterIcon, Eye, Plus, Trash2, Table2, BarChart3, ClipboardList, Grid3x3, LayoutDashboard, MessageCircleQuestion, Save, Sparkles, Target,
 } from 'lucide-react';
 import { PageHead, Toast } from '../../components/common/ui.jsx';
 import { EmptyState, ErrorState, Loader } from '../../components/common/Feedback.jsx';
-import { datasets, datasetById } from '../../modules/data-analytics/datasets.js';
+import { useConfirm } from '../../components/common/Learning.jsx';
+import { useStudent } from '../../context/StudentStore.jsx';
+import { datasetStore } from '../../services/idb.js';
+import { allDatasets, datasetById } from '../../modules/data-analytics/datasets.js';
+import ChartView from '../../modules/data-analyzer/ChartView.jsx';
+import { AskTab, ChallengesPanel, CleanTab, CorrelationTab, DashboardTab, useAnalysis } from '../../modules/data-analyzer/LabTabs.jsx';
+import { runJob } from '../../modules/data-analyzer/worker.js';
 import {
-  ACCEPT, MAX_FILE_MB, parseFile, parseCsvText, profile, applyView, aggregate, FILTER_OPS, exportCsv, exportExcel, exportHtmlReport, insightsFor, fmt, num, isMissing,
+  ACCEPT, MAX_FILE_MB, parseCsvText, profile, applyView, aggregate, isId, FILTER_OPS, exportCsv, exportExcel, exportHtmlReport, insightsFor, fmt, num, isMissing,
 } from '../../modules/data-analyzer/analyzer.js';
 
-const COLORS = ['#8b5cf6', '#22d3ee', '#f59e0b', '#34d399', '#f472b6', '#60a5fa', '#a3e635', '#fb7185', '#c084fc', '#2dd4bf'];
-const tooltip = { contentStyle: { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, color: 'var(--text)' }, labelStyle: { color: 'var(--muted)' } };
 const PAGE = 25;
 
 function Kpi({ icon: Icon, label, value, tone = 'var(--primary)' }) {
@@ -26,7 +29,11 @@ function Kpi({ icon: Icon, label, value, tone = 'var(--primary)' }) {
   );
 }
 
-function Uploader({ onFile, onSample, busy }) {
+function Uploader({ onFile, onSample, onSaved, busy }) {
+  const [saved, setSaved] = useState([]);
+  const [dialog, ask] = useConfirm();
+  const refresh = () => datasetStore.list().then(setSaved, () => setSaved([]));
+  useEffect(() => { refresh(); }, []);
   const [drag, setDrag] = useState(false);
   const input = useRef(null);
   return (
@@ -51,9 +58,9 @@ function Uploader({ onFile, onSample, busy }) {
       </div>
       <div className="card">
         <h3 className="mb-1" style={{ fontSize: 16 }}>Or try a sample dataset</h3>
-        <p className="muted small mb-3">Real-looking data with a few blanks to explore.</p>
-        <div className="list" style={{ gap: 8 }}>
-          {datasets.map((d) => (
+        <p className="muted small mb-3">Invented data, from 11 to 1,500 rows.</p>
+        <div className="list" style={{ gap: 8, maxHeight: 420, overflowY: 'auto' }}>
+          {allDatasets.map((d) => (
             <button key={d.id} type="button" className="list-item text-left" style={{ cursor: 'pointer' }} onClick={() => onSample(d.id)}>
               <FileSpreadsheet size={18} color="var(--primary)" className="shrink-0" />
               <div className="min-w-0"><b className="small">{d.name}</b><div className="muted" style={{ fontSize: 12 }}>{d.description}</div></div>
@@ -61,6 +68,20 @@ function Uploader({ onFile, onSample, busy }) {
           ))}
         </div>
       </div>
+      {saved.length > 0 && (
+        <div className="card lg:col-span-2">
+          <h3 className="mb-3" style={{ fontSize: 16 }}>My saved datasets</h3>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {saved.map((d) => (
+              <div key={d.id} className="list-item">
+                <button type="button" className="min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 text-left" onClick={() => onSaved(d.id)}><b className="small block truncate">{d.name}</b><span className="muted" style={{ fontSize: 12 }}>{d.rowCount.toLocaleString('en-IN')} rows · {d.colCount} columns · {d.savedAt.slice(0, 10)}</span></button>
+                <button type="button" className="link-btn" aria-label={`Delete ${d.name}`} onClick={() => ask({ title: 'Delete this dataset?', text: `“${d.name}” will be removed from this browser.`, onConfirm: () => datasetStore.remove(d.id).then(refresh) })}><Trash2 size={15} /></button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {dialog}
     </div>
   );
 }
@@ -72,6 +93,8 @@ export default function DataAnalyzer() {
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState('preview');
   const [toast, setToast] = useState('');
+  const [history, setHistory] = useState([]); // cleaning steps: { label, before }
+  const st = useStudent();
   // preview state
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState([]);
@@ -84,18 +107,19 @@ export default function DataAnalyzer() {
   const [chart, setChart] = useState({ x: '', y: '', agg: 'sum', type: 'bar' });
 
   const load = useCallback((d) => {
-    setData(d); setError(''); setSearch(''); setFilters([]); setSort(null); setHidden([]); setPage(0); setTab('preview');
+    setData(d); setError(''); setSearch(''); setFilters([]); setSort(null); setHidden([]); setPage(0); setTab('preview'); setHistory([]);
     setDraft({ column: d.columns[0], op: 'contains', value: '' });
     const stats = profile(d.columns, d.rows);
     const text = stats.find((s) => s.type === 'text' && s.unique > 1 && s.unique <= 20);
-    const numeric = stats.find((s) => s.type === 'numeric');
+    const numbers = stats.filter((s) => s.type === 'numeric' && !isId(s, d.rows.length));
+    const numeric = numbers.find((s) => /revenue|sales|amount|profit|score|salary/i.test(s.name)) ?? numbers[0];
     setChart({ x: (text || stats[0]).name, y: numeric?.name ?? d.columns[0], agg: numeric ? 'sum' : 'count', type: 'bar' });
   }, []);
 
   const loadSample = useCallback((id) => {
     const ds = datasetById(id);
     if (!ds) return;
-    try { load({ name: ds.file, ...parseCsvText(ds.csv) }); } catch (e) { setError(e.message); }
+    try { load({ name: ds.file, sampleId: id, ...parseCsvText(ds.csv) }); } catch (e) { setError(e.message); }
   }, [load]);
 
   useEffect(() => {
@@ -105,11 +129,31 @@ export default function DataAnalyzer() {
 
   const onFile = async (file, sheet) => {
     setBusy(true); setError('');
-    try { load({ name: file.name, file, ...(await parseFile(file, sheet)) }); }
+    try { load({ name: file.name, file, ...(await runJob('parse', { file, sheet })) }); }
     catch (e) { setError(e.message || 'Could not read this file.'); }
     finally { setBusy(false); }
   };
 
+  const openSaved = async (id) => {
+    try { const d = await datasetStore.get(id); if (d) load(d); else setError('This dataset no longer exists.'); } catch { setError('The saved dataset could not be read.'); }
+  };
+  const saveDataset = async () => {
+    const { name, columns, rows, sampleId } = data; const id = data.id ?? Date.now();
+    try { await datasetStore.put({ id, name, columns, rows, sampleId, savedAt: new Date().toISOString() }); setData((d) => ({ ...d, id })); setToast('Saved in this browser'); } catch { setToast('Saving failed: the browser storage may be full or blocked'); }
+  };
+  // Cleaning replaces columns and rows; filters that use a removed column are dropped.
+  const setTable = (next) => {
+    setData((d) => ({ ...d, ...next })); setPage(0);
+    setFilters((f) => f.filter((x) => next.columns.includes(x.column))); setHidden((h) => h.filter((c) => next.columns.includes(c)));
+    setSort((x) => (x && next.columns.includes(x.column) ? x : null));
+    setDraft((d) => (next.columns.includes(d.column) ? d : { ...d, column: next.columns[0] }));
+    setChart((c) => ({ ...c, x: next.columns.includes(c.x) ? c.x : next.columns[0], y: next.columns.includes(c.y) ? c.y : next.columns[0] }));
+  };
+  const applyClean = (next, label) => { setHistory((h) => [...h, { label, before: { columns: data.columns, rows: data.rows } }].slice(-20)); setTable(next); st.track('clean', 2); setToast('Step applied'); };
+  const undo = () => { const last = history.at(-1); setHistory((h) => h.slice(0, -1)); setTable(last.before); setToast('Last step undone'); };
+
+  const table = useMemo(() => (data ? { columns: data.columns, rows: data.rows } : null), [data?.columns, data?.rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const analysis = useAnalysis(table);
   const stats = useMemo(() => (data ? profile(data.columns, data.rows) : []), [data]);
   const view = useMemo(() => (data ? applyView(data.rows, { search, filters, sort, columns: data.columns }) : []), [data, search, filters, sort]);
   const visibleCols = data ? data.columns.filter((c) => !hidden.includes(c)) : [];
@@ -134,12 +178,12 @@ export default function DataAnalyzer() {
 
   return (
     <>
-      <PageHead title="Data Analyzer" subtitle="Upload CSV or Excel data to preview, filter, profile and chart it – everything runs in your browser">
+      <PageHead title="Data Analytics Lab" subtitle="Upload CSV or Excel data, clean it, find patterns and build a dashboard. Everything runs in your browser.">
         {data && <button className="btn sm" onClick={reset}><UploadCloud size={14} /> New file</button>}
       </PageHead>
 
       {error && <div className="card mb-4"><ErrorState title="Could not load the data" text={error} onRetry={() => setError('')} /></div>}
-      {!data && <Uploader onFile={onFile} onSample={loadSample} busy={busy} />}
+      {!data && <><Uploader onFile={onFile} onSample={loadSample} onSaved={openSaved} busy={busy} /><div className="mt-8"><ChallengesPanel onOpen={loadSample} /></div></>}
 
       {data && (
         <>
@@ -152,6 +196,7 @@ export default function DataAnalyzer() {
               </select>
             )}
             <span className="muted small ml-auto">{view.length !== data.rows.length ? `${view.length} of ${data.rows.length} rows after filters` : `${data.rows.length} rows`}</span>
+            <button className="btn sm" onClick={saveDataset}><Save size={14} /> Save</button>
           </div>
 
           <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -162,7 +207,7 @@ export default function DataAnalyzer() {
           </div>
 
           <div className="tabs mb-4" role="tablist">
-            {[['preview', 'Preview', Table2], ['stats', 'Columns & Stats', ClipboardList], ['charts', 'Charts', BarChart3], ['report', 'Report & Export', FileText]].map(([k, l, I]) => (
+            {[['preview', 'Preview', Table2], ['stats', 'Statistics', ClipboardList], ['clean', 'Quality & cleaning', Sparkles], ['correlation', 'Correlation', Grid3x3], ['charts', 'Charts', BarChart3], ['dashboard', 'Dashboard', LayoutDashboard], ['ask', 'Ask', MessageCircleQuestion], ['report', 'Report', FileText], ['challenges', 'Challenges', Target]].map(([k, l, I]) => (
               <button key={k} role="tab" aria-selected={tab === k} className={`row ${tab === k ? 'active' : ''}`} style={{ gap: 6 }} onClick={() => setTab(k)}><I size={15} /> {l}</button>
             ))}
           </div>
@@ -275,28 +320,22 @@ export default function DataAnalyzer() {
                 <label className="field">Group by (X axis)<select className="input" value={chart.x} onChange={(e) => setChart({ ...chart, x: e.target.value })}>{data.columns.map((c) => <option key={c}>{c}</option>)}</select></label>
                 <label className="field">Aggregation<select className="input" value={chart.agg} onChange={(e) => setChart({ ...chart, agg: e.target.value })}><option value="sum">Sum</option><option value="avg">Average</option><option value="count">Count of rows</option><option value="min">Minimum</option><option value="max">Maximum</option></select></label>
                 <label className="field">Value (Y axis)<select className="input" value={chart.y} disabled={chart.agg === 'count'} onChange={(e) => setChart({ ...chart, y: e.target.value })}>{stats.filter((s) => s.type === 'numeric').map((s) => <option key={s.name}>{s.name}</option>)}{!stats.some((s) => s.type === 'numeric') && <option value="">No numeric columns</option>}</select></label>
-                <label className="field">Chart type<select className="input" value={chart.type} onChange={(e) => setChart({ ...chart, type: e.target.value })}><option value="bar">Bar</option><option value="line">Line</option><option value="area">Area</option><option value="pie">Pie</option></select></label>
+                <label className="field">Chart type<select className="input" value={chart.type} onChange={(e) => setChart({ ...chart, type: e.target.value })}><option value="bar">Bar</option><option value="line">Line</option><option value="area">Area</option><option value="pie">Donut</option></select></label>
               </div>
               <b className="small">{chart.agg === 'count' ? 'Number of rows' : `${{ sum: 'Total', avg: 'Average', min: 'Minimum', max: 'Maximum' }[chart.agg]} ${chart.y}`} by {chart.x}</b>
               {chartData.truncated && <span className="muted small"> · showing top 15 of {chartData.groups} groups</span>}
               {chartData.data.length === 0 ? <EmptyState icon={BarChart3} title="Nothing to chart" text="Pick a different column or clear filters." /> : (
-                <div className="mt-3" style={{ height: 340 }}>
-                  <ResponsiveContainer>
-                    {chart.type === 'pie' ? (
-                      <PieChart><Pie data={chartData.data} dataKey="value" nameKey="name" outerRadius="80%" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>{chartData.data.map((d, i) => <Cell key={d.name} fill={COLORS[i % COLORS.length]} />)}</Pie><Tooltip {...tooltip} formatter={(v) => fmt(v)} /></PieChart>
-                    ) : chart.type === 'line' ? (
-                      <LineChart data={chartData.data}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="name" tick={{ fill: 'var(--muted)', fontSize: 12 }} /><YAxis tick={{ fill: 'var(--muted)', fontSize: 12 }} tickFormatter={fmt} width={70} /><Tooltip {...tooltip} formatter={(v) => fmt(v)} /><Line dataKey="value" stroke="#8b5cf6" strokeWidth={3} dot={{ r: 4 }} name={chart.y || 'Count'} /></LineChart>
-                    ) : chart.type === 'area' ? (
-                      <AreaChart data={chartData.data}><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.5} /><stop offset="100%" stopColor="#8b5cf6" stopOpacity={0} /></linearGradient></defs><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="name" tick={{ fill: 'var(--muted)', fontSize: 12 }} /><YAxis tick={{ fill: 'var(--muted)', fontSize: 12 }} tickFormatter={fmt} width={70} /><Tooltip {...tooltip} formatter={(v) => fmt(v)} /><Area dataKey="value" stroke="#8b5cf6" fill="url(#ag)" strokeWidth={2} name={chart.y || 'Count'} /></AreaChart>
-                    ) : (
-                      <BarChart data={chartData.data}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="name" tick={{ fill: 'var(--muted)', fontSize: 12 }} interval={0} angle={chartData.data.length > 6 ? -30 : 0} textAnchor={chartData.data.length > 6 ? 'end' : 'middle'} height={chartData.data.length > 6 ? 70 : 30} /><YAxis tick={{ fill: 'var(--muted)', fontSize: 12 }} tickFormatter={fmt} width={70} /><Tooltip {...tooltip} formatter={(v) => fmt(v)} /><Bar dataKey="value" radius={[6, 6, 0, 0]} name={chart.y || 'Count'}>{chartData.data.map((d, i) => <Cell key={d.name} fill={COLORS[i % COLORS.length]} />)}</Bar></BarChart>
-                    )}
-                  </ResponsiveContainer>
-                </div>
+                <div className="mt-3"><ChartView data={chartData.data} type={chart.type} label={chart.agg === 'count' ? 'Rows' : chart.y} height={340} /></div>
               )}
               <p className="muted small mt-2">Charts use the rows left after your search and filters on the Preview tab.</p>
             </div>
           )}
+
+          {tab === 'clean' && <CleanTab data={data} analysis={analysis} history={history} onApply={applyClean} onUndo={undo} />}
+          {tab === 'correlation' && <CorrelationTab data={data} analysis={analysis} />}
+          {tab === 'dashboard' && <DashboardTab data={data} rows={view} stats={stats} name={data.name} />}
+          {tab === 'ask' && <AskTab data={data} rows={view} stats={stats} />}
+          {tab === 'challenges' && <ChallengesPanel onOpen={loadSample} current={data.sampleId} />}
 
           {tab === 'report' && (
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">

@@ -5,6 +5,7 @@ import {
 import { Download } from 'lucide-react';
 import { PageHead, Kpi, Progress, chartTooltipLight } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
+import { useTrainerSubmissions } from '../../modules/submissions/useClasswork.js';
 import { weeklyEngagement } from '../../data/trainerMock.js';
 
 const AXIS = { stroke: '#8b8fa9', fontSize: 12, tickLine: false, axisLine: false };
@@ -17,7 +18,8 @@ const BANDS = [
 ];
 
 export default function Reports() {
-  const { batches, students, courses, submissions, quizzes, batch } = useTrainer();
+  const { batches, students, courses, quizzes, batch } = useTrainer();
+  const { submissions } = useTrainerSubmissions();
   const [batchId, setBatchId] = useState('all');
 
   const scoped = useMemo(() => students.filter((s) => batchId === 'all' || s.batchId === Number(batchId)), [students, batchId]);

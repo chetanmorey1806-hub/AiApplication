@@ -4,6 +4,8 @@ import { RadialBarChart, RadialBar, PolarAngleAxis, ResponsiveContainer } from '
 import { ChevronLeft, ChevronRight, PlusSquare } from 'lucide-react';
 import { Kpi, Segments, LevelBadge } from '../../components/common/ui.jsx';
 import { useTrainer } from '../../context/TrainerStore.jsx';
+import { useTrainerSubmissions } from '../../modules/submissions/useClasswork.js';
+import { useShared } from '../../services/sharedContent.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { sessions } from '../../data/trainerMock.js';
 import { initials } from '../../utils/format.js';
@@ -16,7 +18,9 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 export default function TrainerDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { courses, batches, students, submissions, projects, course, batch } = useTrainer();
+  const { courses, batches, students, projects, course, batch } = useTrainer();
+  const { submissions } = useTrainerSubmissions();
+  const { inbox, reviews } = useShared();
 
   const [selected, setSelected] = useState(TODAY);
   const [weekStart, setWeekStart] = useState(() => {
@@ -27,7 +31,8 @@ export default function TrainerDashboard() {
 
   const activeBatches = batches.filter((b) => b.status === 'Active');
   const totalStudents = batches.reduce((s, b) => s + b.students, 0);
-  const pending = submissions.filter((s) => s.status === 'Pending').length + projects.filter((p) => p.status === 'Pending').length;
+  const pending = submissions.filter((s) => s.status === 'Pending').length + projects.filter((p) => p.status === 'Pending').length
+    + inbox.filter((x) => x.kind !== 'assignment' && !reviews[x.id]).length;
 
   const rings = useMemo(() => batches.slice(0, 4).map((b, i) => ({
     name: b.name, value: b.students, fill: RING_COLORS[i],

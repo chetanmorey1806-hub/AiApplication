@@ -4,7 +4,8 @@ import { CheckCircle2, XCircle, RotateCcw } from 'lucide-react';
 
 /**
  * Multiple-choice practice set with instant scoring.
- * questions: [{ q, options, answer, explain }]
+ * questions: [{ q, options, answer, explain, topicId? }]
+ * onFinish(score, total, answers: [{ topicId, ok }])
  */
 export default function PracticeQuiz({ questions, onFinish, lastResult }) {
   const [picked, setPicked] = useState({});
@@ -12,7 +13,7 @@ export default function PracticeQuiz({ questions, onFinish, lastResult }) {
   const score = questions.reduce((s, q, i) => s + (picked[i] === q.answer ? 1 : 0), 0);
   const allAnswered = Object.keys(picked).length === questions.length;
 
-  const submit = () => { setSubmitted(true); onFinish?.(score, questions.length); };
+  const submit = () => { setSubmitted(true); onFinish?.(score, questions.length, questions.map((q, i) => ({ topicId: q.topicId, ok: picked[i] === q.answer }))); };
   const retry = () => { setPicked({}); setSubmitted(false); };
 
   return (

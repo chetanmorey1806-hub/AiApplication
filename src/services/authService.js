@@ -1,7 +1,8 @@
 // Frontend-only authentication simulation backed by LocalStorage.
 // Passwords are stored as SHA-256 hashes (never plain text). Replace these
 // functions with real API calls when a backend is added – the UI won't change.
-import { storage, delay } from './storage.js';
+import { storage, delay, setStorageOwner } from './storage.js';
+import { accountBlock } from './platform.js';
 
 const ACCOUNTS = 'accounts_v1';
 const SESSION = 'session_v1';
@@ -39,9 +40,11 @@ export async function login(email, password) {
   const list = await accounts();
   const acc = list.find((a) => a.email === normEmail(email));
   if (!acc || acc.passwordHash !== (await hash(password))) throw new Error('Incorrect email or password.');
-  if (acc.status === 'suspended') throw new Error('Your account is suspended. Please contact the admin.');
+  const block = accountBlock(acc);
+  if (block) throw new Error(block);
   const user = publicUser(acc);
   storage.set(SESSION, user);
+  setStorageOwner(user);
   return user;
 }
 
@@ -56,11 +59,13 @@ export async function register({ name, email, password, phone = '', interest = '
   storage.set(ACCOUNTS, [...list, acc]);
   const user = publicUser(acc);
   storage.set(SESSION, user);
+  setStorageOwner(user);
   return user;
 }
 
 export function logout() {
   storage.remove(SESSION);
+  setStorageOwner(null);
 }
 
 /** Simulated "email": returns a 6-digit code the UI shows, valid for 10 minutes. */

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export function StatCard({ label, value, icon: Icon, progress, hint }) {
   return (
@@ -44,13 +44,23 @@ export function StatusBadge({ status }) {
   return <span className={`badge ${statusColor[status] ?? ''}`}>{status}</span>;
 }
 
-export function Modal({ title, onClose, children }) {
+export function Modal({ title, onClose, children, width }) {
+  const ref = useRef(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const before = document.activeElement;
+    ref.current?.focus();
+    const onKey = (e) => e.key === 'Escape' && close.current();
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); before?.focus?.(); };
+  }, []);
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="card modal" onClick={(e) => e.stopPropagation()}>
+      <div className="card modal" style={width ? { maxWidth: width } : undefined} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()}>
         <div className="card-head">
           <h3>{title}</h3>
-          <button className="btn sm" onClick={onClose}>✕</button>
+          <button type="button" className="btn sm" onClick={onClose} aria-label="Close">✕</button>
         </div>
         {children}
       </div>

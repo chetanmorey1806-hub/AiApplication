@@ -30,7 +30,7 @@ export default function Users() {
   const save = (v) => {
     if (users.some((u) => u.email.toLowerCase() === v.email.toLowerCase() && u.id !== form.id)) { alert('A user with this email already exists.'); return; }
     if (form.id) { update('users', form.id, v); setToast('User updated'); }
-    else { add('users', { ...v, joined: new Date().toISOString().slice(0, 10), plan: v.role === 'student' ? 'Free' : undefined }); setToast('User created – invite email queued'); }
+    else { add('users', { ...v, joined: new Date().toISOString().slice(0, 10), plan: v.role === 'student' ? 'Free' : undefined }); setToast('User added to the list. They still need to register to sign in.'); }
     setForm(null);
   };
   const del = (u) => {
